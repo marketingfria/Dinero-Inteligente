@@ -53,9 +53,10 @@ Este documento conserva las decisiones y el estado del proyecto para continuar e
 - Acciones rápidas Venta y Compra: abren el formulario con tipo, concepto, categoría y negocio preseleccionados.
 - Resumen de caja del día por negocio: calcula entradas, salidas y neto usando los movimientos registrados con la fecha local actual.
 - Inventario local por negocio, persistido en AsyncStorage (`di_products`): crear, editar y eliminar productos; registrar existencias en docenas, costo por docena y nivel mínimo en docenas; mostrar alerta visual cuando el stock sea igual o inferior al mínimo.
-- Las ventas y compras se guardan como movimientos ordinarios y actualizan el único saldo general.
-- Eliminar un negocio conserva sus movimientos y los devuelve a Personal/General.
+- Las ventas y compras se guardan como movimientos del negocio correspondiente; afectan su saldo independiente y también se incluyen en el total consolidado.
+- No se permite eliminar un negocio mientras tenga movimientos asociados; primero deben reasignarse o eliminarse explícitamente para evitar mezclar sus saldos con Personal.
 - El saldo total consolidado suma Personal y todos los negocios, pero los saldos individuales permanecen separados.
+- La eliminación de un negocio queda bloqueada si existen movimientos asociados; no se reasignan automáticamente a Personal.
 
 ## Pendiente
 - Implementar funciones internas de Presupuestos y metas, Estadísticas, Deudas, Informes, Asistente y Usuarios/permisos.
