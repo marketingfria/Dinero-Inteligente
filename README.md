@@ -32,6 +32,6 @@ Las secciones que muestran el estado de planificación son la estructura visual 
 4. Abrir el proyecto con Expo Go en Android.
 
 ## Estado actual
-La aplicación incluye saldo general calculado desde los movimientos, registro de ingresos y gastos, edición, eliminación, búsqueda y filtros locales. La estructura de módulos ya está incorporada a la navegación; sus funciones internas se implementarán por etapas.
+La aplicación incluye saldo general calculado desde los movimientos, registro de ingresos y gastos, edición, eliminación, búsqueda y filtros locales. El módulo Negocios permite crear y eliminar negocios, asignarles movimientos y consultar sus ingresos, gastos y resultado. Los demás módulos están incorporados a la navegación y se implementarán por etapas.
 
 Consulta `docs/PLAN_DE_DESARROLLO.md` para el plan de trabajo.
