@@ -83,3 +83,10 @@ Este documento conserva las decisiones y el estado del proyecto para continuar e
 
 ## Forma de continuar en un chat nuevo
 Abrir el repositorio y leer primero este archivo, README.md, docs/PLAN_DE_DESARROLLO.md y App.tsx. Respetar todas las decisiones obligatorias y continuar desde el estado real de la rama main. No volver a preguntar datos ya definidos. Antes de modificar App.tsx, recuperar su versión actual y su SHA; después de cada cambio, verificar el contenido actualizado. Explicar claramente qué está implementado y qué sigue pendiente.
+
+
+## Ajuste de interfaz Android (2026-12-04)
+- Se incorporó `react-native-safe-area-context` y `SafeAreaProvider` para respetar los márgenes seguros del dispositivo.
+- El encabezado reserva espacio para la barra de estado superior; la navegación inferior y el botón flotante consideran el inset inferior del sistema.
+- El contenido desplazable deja espacio adicional al final y los formularios respetan los márgenes superior e inferior.
+- Objetivo: evitar que el contenido quede debajo de la barra superior o de los controles de navegación de Android. Pendiente confirmar visualmente en el teléfono del usuario tras instalar el APK recompilado.
