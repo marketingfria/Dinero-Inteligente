@@ -3,7 +3,8 @@ import { Alert, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, Touchable
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 
-type Movement = { id: string; title: string; category: string; amount: number; kind: 'income' | 'expense'; date: string };
+type Movement = { id: string; title: string; category: string; amount: number; kind: 'income' | 'expense'; date: string; businessId?: string | null };
+type Business = { id: string; name: string; createdAt: string };
 type Tab = 'Inicio' | 'Movimientos' | 'Explorar' | 'Más';
 type ModuleName = 'Negocios' | 'Presupuestos y metas' | 'Estadísticas' | 'Deudas' | 'Informes' | 'Asistente' | 'Usuarios y permisos';
 type Filter = 'Todos' | 'Ingresos' | 'Gastos';
@@ -23,6 +24,10 @@ const modules: {title:ModuleName;icon:string;description:string;detail:string}[]
 export default function App() {
   const [tab,setTab] = useState<Tab>('Inicio');
   const [activeModule,setActiveModule] = useState<ModuleName|null>(null);
+  const [businesses,setBusinesses] = useState<Business[]>([]);
+  const [businessForm,setBusinessForm] = useState(false);
+  const [businessName,setBusinessName] = useState('');
+  const [selectedBusinessId,setSelectedBusinessId] = useState<string|null>(null);
   const [movements,setMovements] = useState<Movement[]>([]);
   const [loaded,setLoaded] = useState(false);
   const [form,setForm] = useState(false);
@@ -42,8 +47,14 @@ export default function App() {
     }).catch(() => setMovements([])).finally(() => setLoaded(true));
   },[]);
   useEffect(() => {
+    AsyncStorage.getItem('di_businesses').then(value => { if (value) setBusinesses(JSON.parse(value) as Business[]); }).catch(() => {});
+  },[]);
+  useEffect(() => {
     if (loaded) AsyncStorage.setItem('di_movements',JSON.stringify(movements)).catch(() => Alert.alert('Aviso','No se pudo guardar el cambio en este dispositivo.'));
   },[movements,loaded]);
+  useEffect(() => {
+    AsyncStorage.setItem('di_businesses',JSON.stringify(businesses)).catch(() => Alert.alert('Aviso','No se pudo guardar el negocio en este dispositivo.'));
+  },[businesses]);
 
   const income = useMemo(() => movements.filter(m=>m.kind==='income').reduce((s,m)=>s+m.amount,0),[movements]);
   const expenses = useMemo(() => movements.filter(m=>m.kind==='expense').reduce((s,m)=>s+m.amount,0),[movements]);
@@ -55,10 +66,10 @@ export default function App() {
   }),[movements,filter,categoryFilter,search]);
 
   const openNew = () => {
-    setEditingId(null); setTitle(''); setAmount(''); setCategory('General'); setKind('expense'); setForm(true);
+    setEditingId(null); setTitle(''); setAmount(''); setCategory('General'); setKind('expense'); setSelectedBusinessId(null); setForm(true);
   };
   const openEdit = (item:Movement) => {
-    setEditingId(item.id); setTitle(item.title); setAmount(String(item.amount)); setCategory(item.category); setKind(item.kind); setForm(true);
+    setEditingId(item.id); setTitle(item.title); setAmount(String(item.amount)); setCategory(item.category); setKind(item.kind); setSelectedBusinessId(item.businessId||null); setForm(true);
   };
   const saveMovement = () => {
     const value = Number(amount.replace(/[^0-9]/g,''));
@@ -67,13 +78,24 @@ export default function App() {
       return;
     }
     if (editingId) {
-      setMovements(items=>items.map(m=>m.id===editingId?{...m,title:title.trim(),amount:value,category,kind}:m));
+      setMovements(items=>items.map(m=>m.id===editingId?{...m,title:title.trim(),amount:value,category,kind,businessId:selectedBusinessId}:m));
     } else {
-      setMovements(items=>[{id:Date.now().toString(),title:title.trim(),category,amount:value,kind,date:new Date().toLocaleDateString('es-CO')},...items]);
+      setMovements(items=>[{id:Date.now().toString(),title:title.trim(),category,amount:value,kind,date:new Date().toLocaleDateString('es-CO'),businessId:selectedBusinessId},...items]);
     }
     setForm(false); setEditingId(null); setTitle(''); setAmount('');
     setTab('Movimientos');
   };
+  const saveBusiness = () => {
+    const name = businessName.trim();
+    if (!name) { Alert.alert('Falta el nombre','Escribe el nombre del negocio.'); return; }
+    if (businesses.some(b=>b.name.toLowerCase()===name.toLowerCase())) { Alert.alert('Negocio existente','Ya tienes un negocio con ese nombre.'); return; }
+    setBusinesses(items=>[{id:Date.now().toString(),name,createdAt:new Date().toLocaleDateString('es-CO')},...items]);
+    setBusinessName(''); setBusinessForm(false);
+  };
+  const removeBusiness = (business:Business) => Alert.alert('Eliminar negocio','Se quitará el negocio. Sus movimientos se conservarán y pasarán a movimientos generales.',[
+    {text:'Cancelar',style:'cancel'},
+    {text:'Eliminar',style:'destructive',onPress:()=>{setBusinesses(items=>items.filter(b=>b.id!==business.id));setMovements(items=>items.map(m=>m.businessId===business.id?{...m,businessId:null}:m));}}
+  ]);
   const removeMovement = (item:Movement) => Alert.alert('Eliminar movimiento', '¿Quieres eliminar "'+item.title+'"? Esta acción no se puede deshacer.',[
     {text:'Cancelar',style:'cancel'},
     {text:'Eliminar',style:'destructive',onPress:()=>setMovements(items=>items.filter(m=>m.id!==item.id))}
@@ -131,7 +153,21 @@ export default function App() {
           </TouchableOpacity>)}
         </View>
       </>}
-      {tab==='Explorar' && activeModule && <>
+      {tab==='Explorar' && activeModule==='Negocios' && <>
+        <Text style={s.intro}>Registra tus negocios y asigna ingresos y gastos desde el formulario de movimientos. El saldo general seguirá reuniendo toda tu actividad.</Text>
+        <TouchableOpacity style={s.saveButton} onPress={()=>{setBusinessName('');setBusinessForm(true);}}><Text style={s.saveText}>＋ Agregar negocio</Text></TouchableOpacity>
+        {businesses.length===0 ? <Placeholder heading="Todavía no tienes negocios" description="Agrega tu primer negocio para organizar sus ventas y gastos." icon="🏪"/> : businesses.map(b=>{
+          const rows=movements.filter(m=>m.businessId===b.id);
+          const inc=rows.filter(m=>m.kind==='income').reduce((sum,m)=>sum+m.amount,0);
+          const out=rows.filter(m=>m.kind==='expense').reduce((sum,m)=>sum+m.amount,0);
+          return <View key={b.id} style={s.businessCard}>
+            <View style={s.businessCardTop}><View style={s.businessEmoji}><Text style={{fontSize:23}}>🏪</Text></View><View style={{flex:1}}><Text style={s.moduleTitle}>{b.name}</Text><Text style={s.moduleDescription}>{rows.length} movimiento(s) · Creado {b.createdAt}</Text></View><TouchableOpacity onPress={()=>removeBusiness(b)}><Text style={[s.actionText,{color:C.coral}]}>Borrar</Text></TouchableOpacity></View>
+            <Text style={s.businessBalance}>{money(inc-out)}</Text>
+            <View style={s.businessTotals}><Text style={s.businessIncome}>Ingresos {money(inc)}</Text><Text style={s.businessExpense}>Gastos {money(out)}</Text></View>
+          </View>;
+        })}
+      </>}
+      {tab==='Explorar' && activeModule && activeModule!=='Negocios' && <>
         <View style={s.detailCard}>
           <Text style={{fontSize:42}}>{modules.find(m=>m.title===activeModule)?.icon}</Text>
           <Text style={s.sectionTitle}>{activeModule}</Text>
@@ -159,11 +195,22 @@ export default function App() {
       </View>
       <Text style={s.fieldLabel}>Concepto</Text><TextInput value={title} onChangeText={setTitle} placeholder="Ej. Compra de materiales" style={s.input}/>
       <Text style={s.fieldLabel}>Valor en pesos colombianos</Text><TextInput value={amount} onChangeText={setAmount} keyboardType="number-pad" placeholder="Ej. 85000" style={s.input}/>
+      <Text style={s.fieldLabel}>Asignar a</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
+        <TouchableOpacity onPress={()=>setSelectedBusinessId(null)} style={[s.chip,selectedBusinessId===null&&s.chipActive]}><Text style={[s.chipText,selectedBusinessId===null&&s.chipTextActive]}>Personal / General</Text></TouchableOpacity>
+        {businesses.map(b=><TouchableOpacity key={b.id} onPress={()=>setSelectedBusinessId(b.id)} style={[s.chip,selectedBusinessId===b.id&&s.chipActive]}><Text style={[s.chipText,selectedBusinessId===b.id&&s.chipTextActive]}>{b.name}</Text></TouchableOpacity>)}
+      </ScrollView>
       <Text style={s.fieldLabel}>Categoría</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
         {categories.map(c=><TouchableOpacity key={c} onPress={()=>setCategory(c)} style={[s.chip,category===c&&s.chipActive]}><Text style={[s.chipText,category===c&&s.chipTextActive]}>{c}</Text></TouchableOpacity>)}
       </ScrollView>
       <TouchableOpacity style={s.saveButton} onPress={saveMovement}><Text style={s.saveText}>{editingId?'Guardar cambios':'Guardar movimiento'}</Text></TouchableOpacity>
+    </View></View>}
+
+    {businessForm&&<View style={s.overlay}><View style={s.form}>
+      <View style={s.formHeader}><Text style={s.sectionTitle}>Agregar negocio</Text><TouchableOpacity onPress={()=>setBusinessForm(false)}><Text style={s.close}>✕</Text></TouchableOpacity></View>
+      <Text style={s.fieldLabel}>Nombre del negocio</Text><TextInput value={businessName} onChangeText={setBusinessName} placeholder="Ej. Tienda, Boutique, Restaurante" style={s.input} autoFocus/>
+      <TouchableOpacity style={s.saveButton} onPress={saveBusiness}><Text style={s.saveText}>Guardar negocio</Text></TouchableOpacity>
     </View></View>}
 
     <TouchableOpacity style={s.fab} onPress={openNew}><Text style={s.fabText}>＋</Text></TouchableOpacity>
@@ -175,6 +222,7 @@ const s=StyleSheet.create({
  safe:{flex:1,backgroundColor:C.bg},header:{paddingHorizontal:22,paddingTop:14,paddingBottom:16,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},eyebrow:{fontSize:10,letterSpacing:1.6,fontWeight:'900',color:C.violet},heading:{fontSize:27,fontWeight:'900',color:C.ink,marginTop:3},avatar:{width:42,height:42,borderRadius:15,backgroundColor:C.lime,alignItems:'center',justifyContent:'center'},content:{paddingHorizontal:20,paddingBottom:115},
  balanceCard:{backgroundColor:C.ink,borderRadius:25,padding:22,marginTop:6},cardLabel:{fontSize:10,letterSpacing:1.2,color:'#C7C8D1',fontWeight:'800'},balance:{fontSize:34,fontWeight:'900',color:'#FFFFFF',marginTop:12},balanceFooter:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:17},balanceCaption:{color:'#C7C8D1',fontSize:12},status:{color:C.lime,fontSize:10,fontWeight:'800'},metrics:{flexDirection:'row',gap:12,marginTop:14},metric:{flex:1,backgroundColor:C.white,borderRadius:18,padding:15},metricLabel:{color:C.muted,fontSize:12,fontWeight:'700'},metricValue:{fontSize:17,fontWeight:'900',marginTop:9},
  backLink:{color:C.violet,fontWeight:'800',fontSize:12,marginTop:8},intro:{color:C.muted,fontSize:13,lineHeight:20,marginTop:2,marginBottom:8},moduleGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:10},moduleCard:{width:'48%',backgroundColor:C.white,borderRadius:18,padding:14,minHeight:165},moduleIcon:{width:48,height:48,borderRadius:15,backgroundColor:'#F0EDFF',alignItems:'center',justifyContent:'center',marginBottom:12},moduleTitle:{fontSize:13,fontWeight:'900',color:C.ink},moduleDescription:{fontSize:11,color:C.muted,lineHeight:16,marginTop:5},moduleArrow:{fontSize:11,color:C.violet,fontWeight:'900',marginTop:12},detailCard:{backgroundColor:C.white,borderRadius:22,padding:22,alignItems:'center',marginBottom:20},pendingPill:{backgroundColor:'#F0EDFF',borderRadius:20,paddingHorizontal:12,paddingVertical:8,marginTop:18},pendingText:{color:C.violet,fontSize:9,fontWeight:'900',letterSpacing:1},featureRow:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:14,padding:14,marginTop:9,gap:10},featureIcon:{fontSize:18,color:'#719C24',fontWeight:'900'},featureText:{flex:1,fontSize:12,color:C.ink,lineHeight:18},settingRow:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:15,padding:15,marginTop:10,gap:12},settingValue:{fontSize:12,color:C.violet,fontWeight:'900'},
+ businessCard:{backgroundColor:C.white,borderRadius:18,padding:16,marginTop:12},businessCardTop:{flexDirection:'row',alignItems:'center',gap:10},businessEmoji:{width:44,height:44,borderRadius:14,backgroundColor:'#F0EDFF',alignItems:'center',justifyContent:'center'},businessBalance:{fontSize:24,fontWeight:'900',color:C.ink,marginTop:15},businessTotals:{flexDirection:'row',justifyContent:'space-between',marginTop:9},businessIncome:{fontSize:11,color:'#719C24',fontWeight:'800'},businessExpense:{fontSize:11,color:C.coral,fontWeight:'800'},
  sectionHead:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:26,marginBottom:8},sectionTitle:{fontSize:17,fontWeight:'900',color:C.ink},link:{color:C.violet,fontWeight:'800',fontSize:12},movement:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:17,padding:12,marginTop:9,gap:10},movementIcon:{width:42,height:42,borderRadius:14,alignItems:'center',justifyContent:'center'},movementTitle:{fontSize:13,fontWeight:'800',color:C.ink},muted:{fontSize:11,color:C.muted,marginTop:4},movementAmount:{fontSize:11,fontWeight:'900',textAlign:'right'},amountActions:{alignItems:'flex-end',gap:7},rowActions:{flexDirection:'row',gap:12},actionText:{fontSize:10,color:C.violet,fontWeight:'900'},
  empty:{alignItems:'center',paddingTop:55,paddingHorizontal:25},centerMuted:{textAlign:'center',color:C.muted,lineHeight:21,marginTop:10},note:{fontSize:11,color:C.violet,fontWeight:'700',marginTop:16},search:{backgroundColor:C.white,borderRadius:13,paddingHorizontal:14,paddingVertical:12,fontSize:13,color:C.ink,marginTop:3},chips:{gap:8,paddingVertical:12},chip:{paddingHorizontal:13,paddingVertical:9,borderRadius:20,backgroundColor:'#E8E6E0'},chipActive:{backgroundColor:C.violet},categoryActive:{backgroundColor:C.ink},chipText:{fontSize:11,color:C.muted,fontWeight:'800'},chipTextActive:{color:C.white},results:{fontSize:11,color:C.muted,fontWeight:'700',marginTop:4},
  nav:{position:'absolute',bottom:0,left:0,right:0,backgroundColor:C.white,borderTopWidth:1,borderColor:C.line,flexDirection:'row',paddingTop:10,paddingBottom:16},navItem:{flex:1,alignItems:'center',gap:3},navIcon:{fontSize:21,fontWeight:'900'},navText:{fontSize:9},fab:{position:'absolute',bottom:74,right:22,width:56,height:56,borderRadius:20,backgroundColor:C.violet,alignItems:'center',justifyContent:'center',elevation:5},fabText:{color:'#FFFFFF',fontSize:31,marginTop:-3},
