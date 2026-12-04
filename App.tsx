@@ -4,15 +4,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 
 type Movement = { id: string; title: string; category: string; amount: number; kind: 'income' | 'expense'; date: string };
-type Tab = 'Inicio' | 'Movimientos' | 'Cuentas' | 'Negocios' | 'Más';
+type Tab = 'Inicio' | 'Movimientos';
 type Filter = 'Todos' | 'Ingresos' | 'Gastos';
 const C = { bg:'#F4F2ED', ink:'#202438', violet:'#7957F5', lime:'#B8E84B', coral:'#FF786E', muted:'#77798A', white:'#FFFFFF', line:'#E7E4DE' };
 const money = (n:number) => '$ ' + Math.round(n).toLocaleString('es-CO');
 const categories = ['General','Alimentación','Transporte','Vivienda','Salud','Compras','Ventas','Inventario','Servicios','Otros'];
-const demo: Movement[] = [
-  {id:'demo-1',title:'Venta de ejemplo',category:'Ventas',amount:450000,kind:'income',date:'Ejemplo'},
-  {id:'demo-2',title:'Compra de ejemplo',category:'Inventario',amount:125000,kind:'expense',date:'Ejemplo'}
-];
 
 export default function App() {
   const [tab,setTab] = useState<Tab>('Inicio');
@@ -31,8 +27,8 @@ export default function App() {
   useEffect(() => {
     AsyncStorage.getItem('di_movements').then(value => {
       if (value) setMovements(JSON.parse(value) as Movement[]);
-      else setMovements(demo);
-    }).catch(() => setMovements(demo)).finally(() => setLoaded(true));
+      else setMovements([]);
+    }).catch(() => setMovements([])).finally(() => setLoaded(true));
   },[]);
   useEffect(() => {
     if (loaded) AsyncStorage.setItem('di_movements',JSON.stringify(movements)).catch(() => Alert.alert('Aviso','No se pudo guardar el cambio en este dispositivo.'));
@@ -97,7 +93,7 @@ export default function App() {
     <View style={s.header}><View><Text style={s.eyebrow}>DINERO INTELIGENTE</Text><Text style={s.heading}>{tab}</Text></View><View style={s.avatar}><Text style={{fontWeight:'900',color:C.ink}}>DI</Text></View></View>
     <ScrollView contentContainerStyle={s.content}>
       {tab==='Inicio' && <>
-        <View style={s.balanceCard}><Text style={s.cardLabel}>BALANCE NETO REGISTRADO</Text><Text style={s.balance}>{money(income-expenses)}</Text><View style={s.balanceFooter}><Text style={s.balanceCaption}>COP · Sin decimales</Text><Text style={s.status}>● Datos locales</Text></View></View>
+        <View style={s.balanceCard}><Text style={s.cardLabel}>SALDO ACTUAL</Text><Text style={s.balance}>{money(income-expenses)}</Text><View style={s.balanceFooter}><Text style={s.balanceCaption}>COP · Sin decimales</Text><Text style={s.status}>● Datos locales</Text></View></View>
         <View style={s.metrics}><View style={s.metric}><Text style={s.metricLabel}>Ingresos</Text><Text style={[s.metricValue,{color:'#719C24'}]}>{money(income)}</Text></View><View style={s.metric}><Text style={s.metricLabel}>Gastos</Text><Text style={[s.metricValue,{color:C.coral}]}>{money(expenses)}</Text></View></View>
         <View style={s.sectionHead}><Text style={s.sectionTitle}>Movimientos recientes</Text><TouchableOpacity onPress={()=>setTab('Movimientos')}><Text style={s.link}>Ver todos</Text></TouchableOpacity></View>
         {movements.slice(0,4).map(item=><MovementRow key={item.id} item={item}/>)}
@@ -113,9 +109,6 @@ export default function App() {
         <Text style={s.results}>{filtered.length} movimiento(s)</Text>
         {filtered.length ? filtered.map(item=><MovementRow key={item.id} item={item}/>) : <Placeholder heading="No hay resultados" description="Prueba con otro filtro o registra un movimiento nuevo." icon="🔎"/>}
       </>}
-      {tab==='Cuentas'&&<Placeholder heading="Tus cuentas" description="Organiza efectivo, bancos y billeteras en un solo lugar." icon="🏦"/>}
-      {tab==='Negocios'&&<Placeholder heading="Tus negocios" description="Administra ventas, compras, inventario y resultados por negocio." icon="🏪"/>}
-      {tab==='Más'&&<Placeholder heading="Más herramientas" description="Presupuestos, metas, estadísticas, informes y usuarios autorizados." icon="✨"/>}
     </ScrollView>
 
     {form&&<View style={s.overlay}><View style={s.form}>
@@ -134,7 +127,7 @@ export default function App() {
     </View></View>}
 
     <TouchableOpacity style={s.fab} onPress={openNew}><Text style={s.fabText}>＋</Text></TouchableOpacity>
-    <View style={s.nav}>{(['Inicio','Movimientos','Cuentas','Negocios','Más'] as Tab[]).map((name,index)=><TouchableOpacity key={name} style={s.navItem} onPress={()=>setTab(name)}><Text style={[s.navIcon,{color:tab===name?C.violet:C.muted}]}>{['⌂','⇄','▣','▤','•••'][index]}</Text><Text style={[s.navText,{color:tab===name?C.violet:C.muted,fontWeight:tab===name?'900':'600'}]}>{name}</Text></TouchableOpacity>)}</View>
+    <View style={s.nav}>{(['Inicio','Movimientos'] as Tab[]).map((name,index)=><TouchableOpacity key={name} style={s.navItem} onPress={()=>setTab(name)}><Text style={[s.navIcon,{color:tab===name?C.violet:C.muted}]}>{['⌂','⇄'][index]}</Text><Text style={[s.navText,{color:tab===name?C.violet:C.muted,fontWeight:tab===name?'900':'600'}]}>{name}</Text></TouchableOpacity>)}</View>
   </SafeAreaView>;
 }
 
