@@ -213,7 +213,7 @@ export default function App() {
             </View>
             <View style={s.inventoryBox}>
               <View style={s.inventoryHeader}><Text style={s.dailyTitle}>INVENTARIO</Text><TouchableOpacity onPress={()=>openProductForm(b)}><Text style={s.link}>＋ Producto</Text></TouchableOpacity></View>
-              {products.filter(p=>p.businessId===b.id).length===0 ? <Text style={s.inventoryEmpty}>Todavía no hay productos registrados.</Text> : products.filter(p=>p.businessId===b.id).map(p=><View key={p.id} style={s.productRow}><View style={{flex:1}}><Text style={s.productName}>{p.name}</Text><Text style={s.muted}>Stock: {p.stock} · Mínimo: {p.minStock} · Costo: {money(p.cost)}</Text></View><View style={{alignItems:'flex-end',gap:5}}>{p.stock<=p.minStock&&<Text style={s.lowStock}>Stock bajo</Text>}<View style={s.rowActions}><TouchableOpacity onPress={()=>openProductForm(b,p)}><Text style={s.actionText}>Editar</Text></TouchableOpacity><TouchableOpacity onPress={()=>removeProduct(p)}><Text style={[s.actionText,{color:C.coral}]}>Borrar</Text></TouchableOpacity></View></View></View>)}
+              {products.filter(p=>p.businessId===b.id).length===0 ? <Text style={s.inventoryEmpty}>Todavía no hay productos registrados.</Text> : products.filter(p=>p.businessId===b.id).map(p=><View key={p.id} style={s.productRow}><View style={{flex:1}}><Text style={s.productName}>{p.name}</Text><Text style={s.muted}>Stock: {p.stock} docenas · Mínimo: {p.minStock} docenas · Costo/docena: {money(p.cost)}</Text></View><View style={{alignItems:'flex-end',gap:5}}>{p.stock<=p.minStock&&<Text style={s.lowStock}>Stock bajo</Text>}<View style={s.rowActions}><TouchableOpacity onPress={()=>openProductForm(b,p)}><Text style={s.actionText}>Editar</Text></TouchableOpacity><TouchableOpacity onPress={()=>removeProduct(p)}><Text style={[s.actionText,{color:C.coral}]}>Borrar</Text></TouchableOpacity></View></View></View>)}
             </View>
             <View style={s.businessActions}>
               <TouchableOpacity style={s.saleButton} onPress={()=>openBusinessMovement(b,'income')}><Text style={s.quickActionText}>＋ Venta</Text></TouchableOpacity>
@@ -264,10 +264,10 @@ export default function App() {
 
     {productForm&&<View style={s.overlay}><View style={s.form}>
       <View style={s.formHeader}><Text style={s.sectionTitle}>{editingProductId?'Editar producto':'Agregar producto'}</Text><TouchableOpacity onPress={()=>setProductForm(false)}><Text style={s.close}>✕</Text></TouchableOpacity></View>
-      <Text style={s.fieldLabel}>Nombre del producto</Text><TextInput value={productName} onChangeText={setProductName} placeholder="Ej. Camiseta básica" style={s.input}/>
-      <Text style={s.fieldLabel}>Existencias actuales (unidades)</Text><TextInput value={productStock} onChangeText={setProductStock} keyboardType="number-pad" placeholder="Ej. 25" style={s.input}/>
-      <Text style={s.fieldLabel}>Alerta cuando queden (unidades)</Text><TextInput value={productMinStock} onChangeText={setProductMinStock} keyboardType="number-pad" placeholder="Ej. 5" style={s.input}/>
-      <Text style={s.fieldLabel}>Costo por unidad (COP)</Text><TextInput value={productCost} onChangeText={setProductCost} keyboardType="number-pad" placeholder="Ej. 18000" style={s.input}/>
+      <Text style={s.fieldLabel}>Nombre del producto</Text><TextInput value={productName} onChangeText={setProductName} placeholder="Ej. Jeans clásico" style={s.input}/>
+      <Text style={s.fieldLabel}>Existencias actuales (docenas)</Text><TextInput value={productStock} onChangeText={setProductStock} keyboardType="number-pad" placeholder="Ej. 10 docenas" style={s.input}/>
+      <Text style={s.fieldLabel}>Alerta cuando queden (docenas)</Text><TextInput value={productMinStock} onChangeText={setProductMinStock} keyboardType="number-pad" placeholder="Ej. 2 docenas" style={s.input}/>
+      <Text style={s.fieldLabel}>Costo por docena (COP)</Text><TextInput value={productCost} onChangeText={setProductCost} keyboardType="number-pad" placeholder="Ej. 240000" style={s.input}/>
       <TouchableOpacity style={s.saveButton} onPress={saveProduct}><Text style={s.saveText}>{editingProductId?'Guardar producto':'Agregar al inventario'}</Text></TouchableOpacity>
     </View></View>}
 
