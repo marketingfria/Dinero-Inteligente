@@ -142,3 +142,9 @@ Abrir el repositorio y leer primero este archivo, README.md, docs/PLAN_DE_DESARR
 - `app.json` configura ese recurso como icono general de Expo y como imagen de primer plano del icono adaptativo Android, con fondo azul tinta `#202438`.
 - El SVG maestro se conserva en `assets/dinero-inteligente-logo.svg`; el PNG de instalación está en `assets/dinero-inteligente-icon.png`.
 - El icono nuevo se incorpora en la siguiente compilación nativa. Una instalación ya existente no cambia automáticamente su icono hasta instalar el APK recompilado.
+
+
+## Versión estable de referencia (2026-12-04)
+- El estado actual del proyecto en el commit `4639bf43525c729074cb9211d93b3b30cfa43bd3` queda identificado como **versión estable de referencia** para continuar el desarrollo.
+- Incluye los módulos y decisiones funcionales documentados en este archivo, la administración de saldos independientes por negocio, Ahorros separado, inventario y operaciones por docena, widget Android de saldo, ajustes de áreas seguras e identidad visual configurada como icono Android.
+- Esta designación significa punto de partida aprobado para futuras mejoras; no implica que todas las funciones estén probadas físicamente ni que el APK de este commit ya esté validado. Los cambios futuros deben conservar esta base y evitar regresiones.
