@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "Dinero Inteligente",
+    "slug": "dinero-inteligente",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": { "backgroundColor": "#F4F2ED" },
+    "android": { "package": "com.dinerointeligente.app" },
+    "ios": { "bundleIdentifier": "com.dinerointeligente.app" }
+  }
+}
