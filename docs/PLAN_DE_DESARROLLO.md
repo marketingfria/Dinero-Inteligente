@@ -29,7 +29,7 @@
 - [x] Tarjeta de saldo individual y pantalla de administración por negocio con ingresos, gastos, caja diaria e historial propio.
 - [x] Acciones rápidas para registrar ventas y compras desde cada negocio.
 - [x] Resumen de caja diaria por negocio (entradas, salidas y neto del día).
-- [ ] Historial y cierre formal de caja diaria.
+- [x] Historial y cierre formal de caja diaria: cierres guardados por negocio y fecha, con fotografía de entradas, salidas, neto y movimientos incluidos.
 - [x] Inventario por negocio: productos, existencias y mínimo en docenas, costo y precio de venta por docena.
 - [x] Ventas por producto y docenas: cálculo del importe, validación de stock y descuento automático de existencias.
 - [x] Historial de ventas con instantánea de producto/precio y devolución automática de docenas al borrar una venta.
