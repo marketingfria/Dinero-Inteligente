@@ -13,15 +13,20 @@ type Business = { id: string; name: string; createdAt: string };
 type Product = { id: string; businessId: string; name: string; stock: number; minStock: number; cost: number; salePrice?: number; createdAt: string };
 type SavingsMovement = { id:string; title:string; amount:number; kind:'deposit'|'withdrawal'; date:string; movementId?:string };
 type CashClosure = { id:string; businessId:string; businessName:string; date:string; closedAt:string; income:number; expenses:number; net:number; movementCount:number; movementIds:string[] };
+type PlannedEntry = { id:string; title:string; amount:number; kind:'income'|'expense'; scope:'personal'|'business'|'savings'; businessId?:string|null; date:string; status:'pending'|'paid'; paidMovementId?:string };
 type Tab = 'Inicio' | 'Movimientos' | 'Explorar' | 'Más';
-type ModuleName = 'Negocios' | 'Ahorros' | 'Presupuestos y metas' | 'Estadísticas' | 'Deudas' | 'Informes' | 'Asistente' | 'Usuarios y permisos';
+type ModuleName = 'Negocios' | 'Ahorros' | 'Calendario Financiero' | 'Presupuestos y metas' | 'Estadísticas' | 'Deudas' | 'Informes' | 'Asistente' | 'Usuarios y permisos';
 type Filter = 'Todos' | 'Ingresos' | 'Gastos';
 const C = { bg:'#F4F2ED', ink:'#202438', violet:'#7957F5', lime:'#B8E84B', coral:'#FF786E', muted:'#77798A', white:'#FFFFFF', line:'#E7E4DE' };
 const money = (n:number) => '$ ' + Math.round(n).toLocaleString('es-CO');
+const dateKey = (date:Date) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+const dateLabel = (key:string) => { const [year,month,day]=key.split('-').map(Number); return new Date(year,month-1,day).toLocaleDateString('es-CO'); };
+const monthLabel = (date:Date) => date.toLocaleDateString('es-CO',{month:'long',year:'numeric'});
 const categories = ['General','Ahorro','Alimentación','Transporte','Vivienda','Salud','Compras','Ventas','Inventario','Servicios','Otros'];
 const modules: {title:ModuleName;icon:string;description:string;detail:string}[] = [
   {title:'Negocios',icon:'🏪',description:'Ventas, compras y caja diaria',detail:'Organiza la actividad de cada pequeño negocio, registra ventas y compras y consulta el resultado de la operación.'},
   {title:'Ahorros',icon:'🐬',description:'Un saldo reservado e independiente',detail:'Separa dinero para tus objetivos, registra aportes y retiros y consulta el historial sin modificar Personal ni los negocios.'},
+  {title:'Calendario Financiero',icon:'📅',description:'Organiza pagos e ingresos por mes',detail:'Programa gastos e ingresos, consulta vencimientos y registra los pagos cuando realmente se realicen.'},
   {title:'Presupuestos y metas',icon:'🎯',description:'Límites de gasto y objetivos',detail:'Define presupuestos por categoría y metas de ahorro. Podrás revisar cuánto has utilizado y cuánto te falta.'},
   {title:'Estadísticas',icon:'📊',description:'Gráficos y comparaciones',detail:'Visualiza la evolución de tus ingresos, gastos y balance por periodos y categorías.'},
   {title:'Deudas',icon:'🤝',description:'Por cobrar y por pagar',detail:'Lleva el control de compromisos pendientes, fechas de vencimiento y pagos realizados.'},
@@ -43,6 +48,16 @@ function AppContent() {
   const [selectedBusinessDetailId,setSelectedBusinessDetailId] = useState<string|null>(null);
   const [cashClosures,setCashClosures] = useState<CashClosure[]>([]);
   const [cashClosuresLoaded,setCashClosuresLoaded] = useState(false);
+  const [plannedEntries,setPlannedEntries] = useState<PlannedEntry[]>([]);
+  const [plannedEntriesLoaded,setPlannedEntriesLoaded] = useState(false);
+  const [calendarMonth,setCalendarMonth] = useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1));
+  const [selectedCalendarDate,setSelectedCalendarDate] = useState(()=>dateKey(new Date()));
+  const [plannedForm,setPlannedForm] = useState(false);
+  const [plannedTitle,setPlannedTitle] = useState('');
+  const [plannedAmount,setPlannedAmount] = useState('');
+  const [plannedKind,setPlannedKind] = useState<'income'|'expense'>('expense');
+  const [plannedScope,setPlannedScope] = useState<'personal'|'business'|'savings'>('personal');
+  const [plannedBusinessId,setPlannedBusinessId] = useState<string|null>(null);
   const [products,setProducts] = useState<Product[]>([]);
   const [productsLoaded,setProductsLoaded] = useState(false);
   const [productForm,setProductForm] = useState(false);
@@ -104,6 +119,9 @@ function AppContent() {
     AsyncStorage.getItem('di_cash_closures').then(value => { if (value) setCashClosures(JSON.parse(value) as CashClosure[]); }).catch(() => setCashClosures([])).finally(() => setCashClosuresLoaded(true));
   },[]);
   useEffect(() => {
+    AsyncStorage.getItem('di_planned_entries').then(value => { if (value) setPlannedEntries(JSON.parse(value) as PlannedEntry[]); }).catch(() => setPlannedEntries([])).finally(() => setPlannedEntriesLoaded(true));
+  },[]);
+  useEffect(() => {
     if (loaded) AsyncStorage.setItem('di_movements',JSON.stringify(movements)).catch(() => Alert.alert('Aviso','No se pudo guardar el cambio en este dispositivo.'));
   },[movements,loaded]);
   useEffect(() => {
@@ -115,6 +133,9 @@ function AppContent() {
   useEffect(() => {
     if (cashClosuresLoaded) AsyncStorage.setItem('di_cash_closures',JSON.stringify(cashClosures)).catch(() => Alert.alert('Aviso','No se pudo guardar el cierre de caja en este dispositivo.'));
   },[cashClosures,cashClosuresLoaded]);
+  useEffect(() => {
+    if (plannedEntriesLoaded) AsyncStorage.setItem('di_planned_entries',JSON.stringify(plannedEntries)).catch(() => Alert.alert('Aviso','No se pudo guardar el calendario financiero en este dispositivo.'));
+  },[plannedEntries,plannedEntriesLoaded]);
 
   useEffect(() => {
     if (!loaded || Platform.OS !== 'android') return;
@@ -273,6 +294,29 @@ function AppContent() {
     if (businesses.some(b=>b.name.toLowerCase()===name.toLowerCase())) { Alert.alert('Negocio existente','Ya tienes un negocio con ese nombre.'); return; }
     setBusinesses(items=>[{id:Date.now().toString(),name,createdAt:new Date().toLocaleDateString('es-CO')},...items]);
     setBusinessName(''); setBusinessForm(false);
+  };
+  const savePlannedEntry = () => {
+    const value=Number(plannedAmount.replace(/[^0-9]/g,''));
+    if (!plannedTitle.trim() || !Number.isSafeInteger(value) || value<=0) { Alert.alert('Datos incompletos','Escribe un concepto y un valor entero mayor que cero.'); return; }
+    if (plannedScope==='business' && (!plannedBusinessId || !businesses.some(b=>b.id===plannedBusinessId))) { Alert.alert('Selecciona un negocio','Elige el negocio al que pertenece este compromiso.'); return; }
+    if (plannedScope==='savings' && plannedKind!=='expense') { Alert.alert('Aporte a Ahorros','Un aporte programado se registra como salida de Personal y entrada a Ahorros.'); return; }
+    const entry:PlannedEntry={id:Date.now().toString(),title:plannedTitle.trim(),amount:value,kind:plannedKind,scope:plannedScope,businessId:plannedScope==='business'?plannedBusinessId:null,date:selectedCalendarDate,status:'pending'};
+    setPlannedEntries(items=>[entry,...items]); setPlannedForm(false); setPlannedTitle(''); setPlannedAmount('');
+  };
+  const markPlannedAsPaid = (entry:PlannedEntry) => {
+    if (entry.status==='paid') return;
+    if (entry.scope==='business' && !businesses.some(b=>b.id===entry.businessId)) { Alert.alert('Negocio no disponible','No se encontró el negocio asociado a este compromiso.'); return; }
+    if (entry.scope==='savings' && entry.amount>personalBalance) { Alert.alert('Saldo personal insuficiente','No puedes confirmar este aporte porque supera el saldo disponible en Personal.'); return; }
+    const movementId=Date.now().toString(); const isSavings=entry.scope==='savings';
+    const movement:Movement={id:movementId,title:entry.title,category:isSavings?'Ahorro':'Calendario',amount:entry.amount,kind:isSavings?'expense':entry.kind,date:dateLabel(entry.date),businessId:entry.scope==='business'?entry.businessId:null};
+    setMovements(items=>[movement,...items]);
+    if (isSavings) setSavings(items=>[{id:(Date.now()+1).toString(),title:entry.title,amount:entry.amount,kind:'deposit',date:dateLabel(entry.date),movementId},...items]);
+    setPlannedEntries(items=>items.map(item=>item.id===entry.id?{...item,status:'paid',paidMovementId:movementId}:item));
+    Alert.alert('Pago registrado','El movimiento se guardó en '+(isSavings?'Personal y Ahorros':entry.scope==='business'?'el saldo del negocio':'Personal')+'.');
+  };
+  const removePlannedEntry = (entry:PlannedEntry) => {
+    if (entry.status==='paid') { Alert.alert('Compromiso pagado','Para conservar la trazabilidad, elimina o corrige el movimiento real desde Movimientos.'); return; }
+    Alert.alert('Eliminar compromiso','¿Quieres quitar "'+entry.title+'" del calendario?',[{text:'Cancelar',style:'cancel'},{text:'Eliminar',style:'destructive',onPress:()=>setPlannedEntries(items=>items.filter(item=>item.id!==entry.id))}]);
   };
   const closeBusinessCash = (business:Business) => {
     const date=new Date().toLocaleDateString('es-CO');
@@ -460,7 +504,37 @@ function AppContent() {
           </View>;
         })}
       </>}
-      {tab==='Explorar' && activeModule && activeModule!=='Negocios' && activeModule!=='Ahorros' && <>
+      {tab==='Explorar' && activeModule==='Calendario Financiero' && (()=>{
+        const year=calendarMonth.getFullYear(); const month=calendarMonth.getMonth();
+        const firstWeekday=(new Date(year,month,1).getDay()+6)%7; const daysInMonth=new Date(year,month+1,0).getDate();
+        const calendarCells=[...Array(firstWeekday).fill(null),...Array.from({length:daysInMonth},(_,index)=>index+1)];
+        while(calendarCells.length%7!==0) calendarCells.push(null);
+        const monthPrefix=dateKey(calendarMonth).slice(0,7); const monthEntries=plannedEntries.filter(item=>item.date.startsWith(monthPrefix));
+        const plannedIncome=monthEntries.filter(item=>item.kind==='income').reduce((sum,item)=>sum+item.amount,0); const plannedExpenses=monthEntries.filter(item=>item.kind==='expense').reduce((sum,item)=>sum+item.amount,0);
+        const pendingCount=monthEntries.filter(item=>item.status==='pending').length; const selectedEntries=plannedEntries.filter(item=>item.date===selectedCalendarDate).sort((a,b)=>a.id.localeCompare(b.id)); const todayKey=dateKey(new Date());
+        return <>
+          <Text style={s.intro}>Planifica tus compromisos por mes. Programar no modifica ningún saldo; el dinero se registra únicamente cuando confirmas el pago.</Text>
+          <View style={s.calendarSummary}><View style={s.calendarSummaryCell}><Text style={s.calendarSummaryLabel}>INGRESOS PREVISTOS</Text><Text style={s.calendarIncome}>{money(plannedIncome)}</Text></View><View style={s.calendarSummaryCell}><Text style={s.calendarSummaryLabel}>GASTOS PREVISTOS</Text><Text style={s.calendarExpense}>{money(plannedExpenses)}</Text></View><View style={s.calendarSummaryCell}><Text style={s.calendarSummaryLabel}>PENDIENTES</Text><Text style={s.calendarPending}>{pendingCount}</Text></View></View>
+          <View style={s.calendarCard}>
+            <View style={s.calendarHeader}><TouchableOpacity style={s.calendarArrow} onPress={()=>setCalendarMonth(new Date(year,month-1,1))}><Text style={s.calendarArrowText}>‹</Text></TouchableOpacity><Text style={s.calendarMonth}>{monthLabel(calendarMonth)}</Text><TouchableOpacity style={s.calendarArrow} onPress={()=>setCalendarMonth(new Date(year,month+1,1))}><Text style={s.calendarArrowText}>›</Text></TouchableOpacity></View>
+            <View style={s.calendarWeek}>{['L','M','X','J','V','S','D'].map((day,index)=><Text key={index} style={s.calendarWeekDay}>{day}</Text>)}</View>
+            <View style={s.calendarGrid}>{calendarCells.map((day,index)=>{
+              if(day===null) return <View key={'blank-'+index} style={s.calendarDayBlank}/>;
+              const key=dateKey(new Date(year,month,day)); const entries=plannedEntries.filter(item=>item.date===key);
+              const hasExpense=entries.some(item=>item.kind==='expense'&&item.status==='pending'); const hasIncome=entries.some(item=>item.kind==='income'&&item.status==='pending'); const hasPaid=entries.some(item=>item.status==='paid'); const selected=key===selectedCalendarDate;
+              return <TouchableOpacity key={key} style={[s.calendarDay,selected&&s.calendarDaySelected]} onPress={()=>setSelectedCalendarDate(key)}><Text style={[s.calendarDayText,selected&&s.calendarDayTextSelected]}>{day}</Text><View style={s.calendarDots}>{hasExpense&&<View style={[s.calendarDot,{backgroundColor:'#FF786E'}]}/>}{hasIncome&&<View style={[s.calendarDot,{backgroundColor:'#36B9A8'}]}/>}{hasPaid&&<View style={[s.calendarDot,{backgroundColor:'#7957F5'}]}/>}</View></TouchableOpacity>;
+            })}</View>
+            <View style={s.calendarLegend}><Text style={s.calendarLegendText}>● Gastos</Text><Text style={s.calendarLegendText}>● Ingresos</Text><Text style={s.calendarLegendText}>● Pagados</Text></View>
+          </View>
+          <View style={s.calendarSelectedHeader}><View style={{flex:1}}><Text style={s.sectionTitle}>{dateLabel(selectedCalendarDate)}</Text><Text style={s.muted}>{selectedEntries.length} compromiso(s) programado(s)</Text></View><TouchableOpacity style={s.calendarAddButton} onPress={()=>{setPlannedTitle('');setPlannedAmount('');setPlannedKind('expense');setPlannedScope('personal');setPlannedBusinessId(null);setPlannedForm(true);}}><Text style={s.calendarAddText}>＋ Programar</Text></TouchableOpacity></View>
+          {selectedEntries.length===0 ? <View style={s.calendarEmpty}><Text style={{fontSize:30}}>🗓️</Text><Text style={s.movementTitle}>Día sin compromisos</Text><Text style={s.centerMuted}>Programa un gasto o ingreso para esta fecha.</Text></View> : selectedEntries.map(entry=>{
+            const overdue=entry.status==='pending'&&entry.date<todayKey; const scopeLabel=entry.scope==='business'?(businesses.find(b=>b.id===entry.businessId)?.name||'Negocio'):entry.scope==='savings'?'Aporte a Ahorros':'Personal';
+            return <View key={entry.id} style={s.plannedRow}><View style={[s.plannedIcon,{backgroundColor:entry.status==='paid'?'#EEEAFE':entry.kind==='income'?'#E4F4EF':'#FFE9E6'}]}><Text style={{fontSize:18}}>{entry.status==='paid'?'✓':entry.kind==='income'?'↙':'↗'}</Text></View><View style={{flex:1}}><Text style={s.movementTitle}>{entry.title}</Text><Text style={s.muted}>{scopeLabel} · {entry.kind==='income'?'Ingreso':'Gasto'}</Text><Text style={[s.plannedStatus,{color:entry.status==='paid'?'#7957F5':overdue?C.coral:'#B17A19'}]}>{entry.status==='paid'?'PAGADO':overdue?'VENCIDO':'PENDIENTE'}</Text></View><View style={s.plannedActions}><Text style={[s.movementAmount,{color:entry.kind==='income'?'#56851B':C.ink}]}>{money(entry.amount)}</Text>{entry.status==='pending'?<><TouchableOpacity onPress={()=>markPlannedAsPaid(entry)}><Text style={s.actionText}>Marcar pagado</Text></TouchableOpacity><TouchableOpacity onPress={()=>removePlannedEntry(entry)}><Text style={[s.actionText,{color:C.coral}]}>Eliminar</Text></TouchableOpacity></>:<Text style={s.plannedPaidLabel}>✓ Registrado</Text>}</View></View>;
+          })}
+          {monthEntries.length>0&&<Text style={s.calendarFootnote}>El resumen mensual incluye compromisos pendientes y pagados. Los pagos confirmados ya forman parte del historial real.</Text>}
+        </>;
+      })()}
+      {tab==='Explorar' && activeModule && activeModule!=='Negocios' && activeModule!=='Ahorros' && activeModule!=='Calendario Financiero' && <>
         <View style={s.detailCard}>
           <Text style={{fontSize:42}}>{modules.find(m=>m.title===activeModule)?.icon}</Text>
           <Text style={s.sectionTitle}>{activeModule}</Text>
@@ -500,6 +574,18 @@ function AppContent() {
       <TouchableOpacity style={s.saveButton} onPress={saveMovement}><Text style={s.saveText}>{editingId?'Guardar cambios':'Guardar movimiento'}</Text></TouchableOpacity>
     </View></View>}
 
+
+    {plannedForm&&<View style={[s.overlay,{top:insets.top,bottom:insets.bottom}]}><View style={s.form}>
+      <View style={s.formHeader}><Text style={s.sectionTitle}>Programar compromiso</Text><TouchableOpacity onPress={()=>setPlannedForm(false)}><Text style={s.close}>✕</Text></TouchableOpacity></View>
+      <Text style={s.muted}>Fecha seleccionada: {dateLabel(selectedCalendarDate)}</Text>
+      <Text style={s.fieldLabel}>Concepto</Text><TextInput value={plannedTitle} onChangeText={setPlannedTitle} placeholder="Ej. Alquiler, servicios o pago de cliente" style={s.input}/>
+      <Text style={s.fieldLabel}>Valor en pesos colombianos</Text><TextInput value={plannedAmount} onChangeText={setPlannedAmount} keyboardType="number-pad" placeholder="Ej. 250000" style={s.input}/>
+      <Text style={s.fieldLabel}>Tipo de compromiso</Text><View style={s.toggleRow}><TouchableOpacity style={[s.toggle,plannedKind==='expense'&&s.expenseActive]} onPress={()=>setPlannedKind('expense')}><Text style={s.toggleText}>Gasto</Text></TouchableOpacity><TouchableOpacity style={[s.toggle,plannedKind==='income'&&s.incomeActive,plannedScope==='savings'&&{opacity:0.4}]} disabled={plannedScope==='savings'} onPress={()=>setPlannedKind('income')}><Text style={s.toggleText}>Ingreso</Text></TouchableOpacity></View>
+      <Text style={s.fieldLabel}>¿A qué saldo pertenece?</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}><TouchableOpacity style={[s.chip,plannedScope==='personal'&&s.chipActive]} onPress={()=>setPlannedScope('personal')}><Text style={[s.chipText,plannedScope==='personal'&&s.chipTextActive]}>Personal</Text></TouchableOpacity><TouchableOpacity style={[s.chip,plannedScope==='business'&&s.chipActive]} onPress={()=>setPlannedScope('business')}><Text style={[s.chipText,plannedScope==='business'&&s.chipTextActive]}>Negocio</Text></TouchableOpacity><TouchableOpacity style={[s.chip,plannedScope==='savings'&&s.chipActive]} onPress={()=>{setPlannedScope('savings');setPlannedKind('expense');}}><Text style={[s.chipText,plannedScope==='savings'&&s.chipTextActive]}>Ahorros</Text></TouchableOpacity></ScrollView>
+      {plannedScope==='business'&&<><Text style={s.fieldLabel}>Selecciona el negocio</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>{businesses.map(b=><TouchableOpacity key={b.id} style={[s.chip,plannedBusinessId===b.id&&s.chipActive]} onPress={()=>setPlannedBusinessId(b.id)}><Text style={[s.chipText,plannedBusinessId===b.id&&s.chipTextActive]}>{b.name}</Text></TouchableOpacity>)}</ScrollView></>}
+      <Text style={s.muted}>{plannedScope==='savings'?'Al confirmar, se registrará un gasto de Personal y un aporte vinculado a Ahorros.':'Este compromiso no modificará el saldo hasta que lo marques como pagado.'}</Text>
+      <TouchableOpacity style={s.saveButton} onPress={savePlannedEntry}><Text style={s.saveText}>Guardar en calendario</Text></TouchableOpacity>
+    </View></View>}
 
     {savingsForm&&<View style={[s.overlay,{top:insets.top,bottom:insets.bottom}]}><View style={s.form}>
       <View style={s.formHeader}><Text style={s.sectionTitle}>{savingsKind==='deposit'?'Registrar aporte':'Registrar retiro'}</Text><TouchableOpacity onPress={()=>setSavingsForm(false)}><Text style={s.close}>✕</Text></TouchableOpacity></View>
@@ -567,6 +653,7 @@ const s=StyleSheet.create({
  widgetPinButton:{backgroundColor:C.white,borderRadius:17,padding:14,marginTop:12,flexDirection:'row',alignItems:'center',gap:12},widgetPinIcon:{width:42,height:42,borderRadius:14,backgroundColor:'#F0EDFF',color:C.violet,textAlign:'center',textAlignVertical:'center',fontSize:23,overflow:'hidden'},widgetPinTitle:{fontSize:13,fontWeight:'900',color:C.ink},widgetPinSubtitle:{fontSize:10,color:C.muted,lineHeight:15,marginTop:3},widgetPinArrow:{fontSize:25,color:C.violet,fontWeight:'800'},
  balanceCard:{backgroundColor:C.ink,borderRadius:25,padding:22,marginTop:6},cardLabel:{fontSize:10,letterSpacing:1.2,color:'#C7C8D1',fontWeight:'800'},balance:{fontSize:34,fontWeight:'900',color:'#FFFFFF',marginTop:12},balanceFooter:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:17},balanceCaption:{color:'#C7C8D1',fontSize:12},status:{color:C.lime,fontSize:10,fontWeight:'800'},metrics:{flexDirection:'row',gap:12,marginTop:14},metric:{flex:1,backgroundColor:C.white,borderRadius:18,padding:15},metricLabel:{color:C.muted,fontSize:12,fontWeight:'700'},metricValue:{fontSize:17,fontWeight:'900',marginTop:9},
  backLink:{color:C.violet,fontWeight:'800',fontSize:12,marginTop:8},intro:{color:C.muted,fontSize:13,lineHeight:20,marginTop:2,marginBottom:8},moduleGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:10},moduleCard:{width:'48%',backgroundColor:C.white,borderRadius:18,padding:14,minHeight:165},moduleIcon:{width:48,height:48,borderRadius:15,backgroundColor:'#F0EDFF',alignItems:'center',justifyContent:'center',marginBottom:12},moduleTitle:{fontSize:13,fontWeight:'900',color:C.ink},moduleDescription:{fontSize:11,color:C.muted,lineHeight:16,marginTop:5},moduleArrow:{fontSize:11,color:C.violet,fontWeight:'900',marginTop:12},detailCard:{backgroundColor:C.white,borderRadius:22,padding:22,alignItems:'center',marginBottom:20},pendingPill:{backgroundColor:'#F0EDFF',borderRadius:20,paddingHorizontal:12,paddingVertical:8,marginTop:18},pendingText:{color:C.violet,fontSize:9,fontWeight:'900',letterSpacing:1},featureRow:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:14,padding:14,marginTop:9,gap:10},featureIcon:{fontSize:18,color:'#719C24',fontWeight:'900'},featureText:{flex:1,fontSize:12,color:C.ink,lineHeight:18},settingRow:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:15,padding:15,marginTop:10,gap:12},settingValue:{fontSize:12,color:C.violet,fontWeight:'900'},
+ calendarSummary:{flexDirection:'row',gap:8,marginTop:10},calendarSummaryCell:{flex:1,backgroundColor:C.white,borderRadius:14,padding:11},calendarSummaryLabel:{fontSize:8,color:C.muted,fontWeight:'900',letterSpacing:.5},calendarIncome:{fontSize:12,color:'#56851B',fontWeight:'900',marginTop:7},calendarExpense:{fontSize:12,color:C.coral,fontWeight:'900',marginTop:7},calendarPending:{fontSize:16,color:C.violet,fontWeight:'900',marginTop:5},calendarCard:{backgroundColor:C.white,borderRadius:20,padding:14,marginTop:12},calendarHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},calendarArrow:{width:34,height:34,borderRadius:11,backgroundColor:'#F0EDFF',alignItems:'center',justifyContent:'center'},calendarArrowText:{fontSize:25,color:C.violet,fontWeight:'800',marginTop:-3},calendarMonth:{fontSize:17,fontWeight:'900',color:C.ink,textTransform:'capitalize'},calendarWeek:{flexDirection:'row',marginTop:14},calendarWeekDay:{width:'14.28%',textAlign:'center',fontSize:10,color:C.muted,fontWeight:'900',paddingBottom:8},calendarGrid:{flexDirection:'row',flexWrap:'wrap'},calendarDayBlank:{width:'14.28%',height:48},calendarDay:{width:'14.28%',height:48,alignItems:'center',justifyContent:'center',borderRadius:12},calendarDaySelected:{backgroundColor:C.violet},calendarDayText:{fontSize:13,color:C.ink,fontWeight:'700'},calendarDayTextSelected:{color:C.white,fontWeight:'900'},calendarDots:{height:7,flexDirection:'row',gap:3,marginTop:3,alignItems:'center'},calendarDot:{width:5,height:5,borderRadius:3},calendarLegend:{flexDirection:'row',justifyContent:'space-around',marginTop:10},calendarLegendText:{fontSize:9,color:C.muted},calendarSelectedHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:20,marginBottom:8,gap:10},calendarAddButton:{backgroundColor:C.violet,borderRadius:12,paddingHorizontal:13,paddingVertical:11},calendarAddText:{fontSize:10,color:C.white,fontWeight:'900'},calendarEmpty:{backgroundColor:C.white,borderRadius:16,padding:20,alignItems:'center',marginTop:8},plannedRow:{backgroundColor:C.white,borderRadius:15,padding:12,marginTop:9,flexDirection:'row',alignItems:'center',gap:10},plannedIcon:{width:38,height:38,borderRadius:13,alignItems:'center',justifyContent:'center'},plannedStatus:{fontSize:8,fontWeight:'900',letterSpacing:.7,marginTop:5},plannedActions:{alignItems:'flex-end',gap:7},plannedPaidLabel:{fontSize:9,color:C.violet,fontWeight:'900'},calendarFootnote:{fontSize:10,color:C.muted,lineHeight:15,marginTop:12,marginBottom:8},
  businessHomeCard:{backgroundColor:'#F0EDFF',borderWidth:1,borderColor:'#D8D0FF'},businessManageLink:{fontSize:11,color:C.violet,fontWeight:'900',marginTop:12},businessDetailBalance:{backgroundColor:'#202438',borderRadius:24,padding:22,marginTop:10},businessDetailLabel:{fontSize:10,letterSpacing:1.2,color:'#D6D1FF',fontWeight:'900'},businessDetailAmount:{fontSize:34,fontWeight:'900',color:'#FFFFFF',marginTop:14},businessDetailIncome:{fontSize:11,color:'#C7EF75',fontWeight:'900'},businessDetailExpense:{fontSize:11,color:'#FF9B93',fontWeight:'900'},businessIncomeAction:{flex:1,backgroundColor:'#EAF4D7',borderRadius:12,padding:14,alignItems:'center'},businessExpenseAction:{flex:1,backgroundColor:'#FFE8E5',borderRadius:12,padding:14,alignItems:'center'},inventoryManageButton:{backgroundColor:'#F0EDFF',borderRadius:12,padding:14,alignItems:'center',marginTop:12},inventoryManageText:{fontSize:11,color:C.violet,fontWeight:'900'},savingsHomeCard:{backgroundColor:'#DDF5F3',borderRadius:18,padding:16,marginTop:12,borderWidth:1,borderColor:'#B6E8E4'},savingsTitle:{fontSize:13,fontWeight:'900',color:'#176F73',flex:1},savingsHomeBalance:{fontSize:17,fontWeight:'900',color:'#176F73'},savingsCaption:{fontSize:10,color:'#397F82',marginTop:7},savingsLink:{fontSize:11,color:'#176F73',fontWeight:'900',marginTop:12},savingsCard:{backgroundColor:'#167F83',borderRadius:24,padding:22,marginTop:8},savingsCardLabel:{fontSize:10,letterSpacing:1.3,color:'#D2F5F1',fontWeight:'900'},savingsBalance:{fontSize:34,fontWeight:'900',color:'#FFFFFF',marginTop:13},savingsDepositButton:{flex:1,backgroundColor:'#CFF0E9',borderRadius:12,padding:14,alignItems:'center'},savingsWithdrawButton:{flex:1,backgroundColor:'#E7E5F4',borderRadius:12,padding:14,alignItems:'center'},savingsToggleActive:{backgroundColor:'#BCE9E4'},savingsSaveButton:{backgroundColor:'#167F83',borderRadius:14,padding:16,alignItems:'center',marginTop:12},savingsHistoryRow:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:15,padding:14,marginTop:9},scopeCard:{backgroundColor:C.white,borderRadius:17,padding:15,marginTop:9},scopeTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:10},scopeTitle:{fontSize:13,fontWeight:'900',color:C.ink,flex:1},scopeBalance:{fontSize:16,fontWeight:'900',color:C.ink},businessCard:{backgroundColor:C.white,borderRadius:18,padding:16,marginTop:12},inventoryBox:{backgroundColor:'#F8F7F3',borderRadius:13,padding:12,marginTop:13},inventoryHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},inventoryEmpty:{fontSize:11,color:C.muted,marginTop:10},productRow:{flexDirection:'row',alignItems:'center',paddingVertical:10,borderBottomWidth:1,borderBottomColor:C.line},productName:{fontSize:12,fontWeight:'900',color:C.ink},lowStock:{fontSize:9,color:'#C34D43',fontWeight:'900',backgroundColor:'#FFE8E5',paddingHorizontal:7,paddingVertical:4,borderRadius:8},businessCardTop:{flexDirection:'row',alignItems:'center',gap:10},businessEmoji:{width:44,height:44,borderRadius:14,backgroundColor:'#F0EDFF',alignItems:'center',justifyContent:'center'},businessBalance:{fontSize:24,fontWeight:'900',color:C.ink,marginTop:15},businessTotals:{flexDirection:'row',justifyContent:'space-between',marginTop:9},saleTotal:{fontSize:18,fontWeight:'900',color:C.ink,marginTop:14},businessIncome:{fontSize:11,color:'#719C24',fontWeight:'800'},businessExpense:{fontSize:11,color:C.coral,fontWeight:'800'},dailyBox:{backgroundColor:'#F4F2ED',borderRadius:13,padding:12,marginTop:14},dailyTitle:{fontSize:9,color:C.muted,fontWeight:'900',letterSpacing:1},dailyNet:{fontSize:11,color:C.ink,fontWeight:'800',marginTop:9},closureBox:{backgroundColor:'#F0EDFF',borderRadius:15,padding:14,marginTop:12},closureStatus:{fontSize:12,color:'#397F24',fontWeight:'900',marginTop:10},closureText:{fontSize:11,color:C.ink,lineHeight:17,marginTop:9},closureNet:{fontSize:12,color:C.violet,fontWeight:'900'},closeCashButton:{backgroundColor:C.violet,borderRadius:12,padding:13,alignItems:'center',marginTop:12},closeCashText:{fontSize:12,color:'#FFFFFF',fontWeight:'900'},closureHistoryRow:{flexDirection:'row',alignItems:'center',paddingVertical:9,borderTopWidth:1,borderTopColor:'#D8D0FF',marginTop:8},businessActions:{flexDirection:'row',gap:9,marginTop:12},saleButton:{flex:1,backgroundColor:'#EAF4D7',borderRadius:12,padding:12,alignItems:'center'},purchaseButton:{flex:1,backgroundColor:'#FFE8E5',borderRadius:12,padding:12,alignItems:'center'},quickActionText:{fontSize:12,color:C.ink,fontWeight:'900'},
  sectionHead:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:26,marginBottom:8},sectionTitle:{fontSize:17,fontWeight:'900',color:C.ink},link:{color:C.violet,fontWeight:'800',fontSize:12},movement:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:17,padding:12,marginTop:9,gap:10},movementIcon:{width:42,height:42,borderRadius:14,alignItems:'center',justifyContent:'center'},movementTitle:{fontSize:13,fontWeight:'800',color:C.ink},muted:{fontSize:11,color:C.muted,marginTop:4},movementAmount:{fontSize:11,fontWeight:'900',textAlign:'right'},amountActions:{alignItems:'flex-end',gap:7},rowActions:{flexDirection:'row',gap:12},actionText:{fontSize:10,color:C.violet,fontWeight:'900'},
  empty:{alignItems:'center',paddingTop:55,paddingHorizontal:25},centerMuted:{textAlign:'center',color:C.muted,lineHeight:21,marginTop:10},note:{fontSize:11,color:C.violet,fontWeight:'700',marginTop:16},search:{backgroundColor:C.white,borderRadius:13,paddingHorizontal:14,paddingVertical:12,fontSize:13,color:C.ink,marginTop:3},chips:{gap:8,paddingVertical:12},chip:{paddingHorizontal:13,paddingVertical:9,borderRadius:20,backgroundColor:'#E8E6E0'},chipActive:{backgroundColor:C.violet},categoryActive:{backgroundColor:C.ink},chipText:{fontSize:11,color:C.muted,fontWeight:'800'},chipTextActive:{color:C.white},results:{fontSize:11,color:C.muted,fontWeight:'700',marginTop:4},
