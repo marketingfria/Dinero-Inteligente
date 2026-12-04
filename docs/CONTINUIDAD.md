@@ -50,7 +50,7 @@ Este documento conserva las decisiones y el estado del proyecto para continuar e
 - Asignación de ingresos y gastos a Personal/General o a un negocio.
 - Cada ficha de negocio calcula sus ingresos, gastos y saldo propio a partir de sus movimientos asignados; estos no se mezclan con Personal.
 - Inicio muestra el total consolidado y tarjetas separadas para Personal y cada negocio, con ingresos y gastos propios.
-- Acciones rápidas Venta y Compra: abren el formulario con tipo, concepto, categoría y negocio preseleccionados.
+- Acción Venta: abre un formulario específico para seleccionar producto y docenas, y calcular el total. Acción Compra: abre el formulario general de gasto asignado al negocio; todavía no aumenta existencias automáticamente.
 - Resumen de caja del día por negocio: calcula entradas, salidas y neto usando los movimientos registrados con la fecha local actual.
 - Inventario local por negocio, persistido en AsyncStorage (`di_products`): crear, editar y eliminar productos; registrar existencias en docenas, costo por docena, precio de venta por docena y nivel mínimo en docenas; mostrar alerta visual cuando el stock sea igual o inferior al mínimo.
 - Registro de ventas de inventario por producto y cantidad entera de docenas. La venta calcula el total con el precio por docena, crea un ingreso ligado al negocio y descuenta las docenas del stock.
