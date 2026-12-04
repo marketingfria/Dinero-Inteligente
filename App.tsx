@@ -114,15 +114,6 @@ export default function App() {
     }
     setEditingId(item.id); setTitle(item.title); setAmount(String(item.amount)); setCategory(item.category); setKind(item.kind); setSelectedBusinessId(item.businessId||null); setForm(true);
   };
-  const openBusinessMovement = (business:Business, movementKind:'income'|'expense') => {
-    setEditingId(null);
-    setTitle('Compra');
-    setAmount('');
-    setCategory('Compras');
-    setKind(movementKind);
-    setSelectedBusinessId(business.id);
-    setForm(true);
-  };
   const openSaleForm = (business:Business) => {
     const available=products.filter(p=>p.businessId===business.id&&p.stock>0);
     setSaleBusinessId(business.id);
@@ -153,7 +144,7 @@ export default function App() {
       amount:total,kind:'expense',date:new Date().toLocaleDateString('es-CO'),businessId:purchaseBusinessId,
       purchaseItems:[{productId:product.id,productName:product.name,quantityDozens:quantity,unitCostPerDozen:unitCost}]
     };
-    setProducts(items=>items.map(p=>p.id===product.id?{...p,stock:p.stock+quantity,cost:unitCost}:p));
+    setProducts(items=>items.map(p=>p.id===product.id?{...p,stock:p.stock+quantity}:p));
     setMovements(items=>[purchase,...items]);
     setPurchaseForm(false); setPurchaseProductId(null); setPurchaseQuantity('1'); setPurchaseUnitCost('');
     setTab('Movimientos');
