@@ -48,7 +48,8 @@
 - [ ] Registro de auditoría y respaldos.
 
 ## Fase 5 — Calidad y publicación
-- [ ] Pruebas automatizadas y manuales.
+- [x] Widget Android grande para consultar y anclar el saldo consolidado en la pantalla de inicio; actualización al cambiar los movimientos y acceso a la app al tocarlo.
+- [ ] Pruebas automatizadas y manuales del widget en el teléfono.
 - [ ] Accesibilidad y seguridad.
 - [ ] Migración de almacenamiento a SQLite.
 - [ ] Compilación y distribución Android.
