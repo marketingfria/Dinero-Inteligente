@@ -384,6 +384,7 @@ function AppContent() {
           }));
         }
         if (savings.some(entry=>entry.movementId===item.id)) setSavings(items=>items.filter(entry=>entry.movementId!==item.id));
+        setPlannedEntries(items=>items.map(entry=>entry.paidMovementId===item.id?{...entry,status:'pending',paidMovementId:undefined}:entry));
         setMovements(items=>items.filter(m=>m.id!==item.id));
       }}
     ]);
@@ -516,7 +517,7 @@ function AppContent() {
           <Text style={s.intro}>Planifica tus compromisos por mes. Programar no modifica ningún saldo; el dinero se registra únicamente cuando confirmas el pago.</Text>
           <View style={s.calendarSummary}><View style={s.calendarSummaryCell}><Text style={s.calendarSummaryLabel}>INGRESOS PREVISTOS</Text><Text style={s.calendarIncome}>{money(plannedIncome)}</Text></View><View style={s.calendarSummaryCell}><Text style={s.calendarSummaryLabel}>GASTOS PREVISTOS</Text><Text style={s.calendarExpense}>{money(plannedExpenses)}</Text></View><View style={s.calendarSummaryCell}><Text style={s.calendarSummaryLabel}>PENDIENTES</Text><Text style={s.calendarPending}>{pendingCount}</Text></View></View>
           <View style={s.calendarCard}>
-            <View style={s.calendarHeader}><TouchableOpacity style={s.calendarArrow} onPress={()=>setCalendarMonth(new Date(year,month-1,1))}><Text style={s.calendarArrowText}>‹</Text></TouchableOpacity><Text style={s.calendarMonth}>{monthLabel(calendarMonth)}</Text><TouchableOpacity style={s.calendarArrow} onPress={()=>setCalendarMonth(new Date(year,month+1,1))}><Text style={s.calendarArrowText}>›</Text></TouchableOpacity></View>
+            <View style={s.calendarHeader}><TouchableOpacity style={s.calendarArrow} onPress={()=>{const next=new Date(year,month-1,1);setCalendarMonth(next);setSelectedCalendarDate(dateKey(next));}}><Text style={s.calendarArrowText}>‹</Text></TouchableOpacity><Text style={s.calendarMonth}>{monthLabel(calendarMonth)}</Text><TouchableOpacity style={s.calendarArrow} onPress={()=>{const next=new Date(year,month+1,1);setCalendarMonth(next);setSelectedCalendarDate(dateKey(next));}}><Text style={s.calendarArrowText}>›</Text></TouchableOpacity></View>
             <View style={s.calendarWeek}>{['L','M','X','J','V','S','D'].map((day,index)=><Text key={index} style={s.calendarWeekDay}>{day}</Text>)}</View>
             <View style={s.calendarGrid}>{calendarCells.map((day,index)=>{
               if(day===null) return <View key={'blank-'+index} style={s.calendarDayBlank}/>;
