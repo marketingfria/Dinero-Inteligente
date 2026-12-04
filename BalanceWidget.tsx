@@ -8,8 +8,8 @@ export function BalanceWidget({ balanceText }: BalanceWidgetProps) {
     <FlexWidget
       clickAction="OPEN_APP"
       style={{
-        width: '100%',
-        height: '100%',
+        width: 'match_parent',
+        height: 'match_parent',
         backgroundColor: '#202438',
         borderRadius: 24,
         padding: 18,
