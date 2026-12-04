@@ -4,7 +4,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 
 type SaleItem = { productId: string; productName: string; quantityDozens: number; unitPricePerDozen: number };
-type Movement = { id: string; title: string; category: string; amount: number; kind: 'income' | 'expense'; date: string; businessId?: string | null; saleItems?: SaleItem[] };
+type PurchaseItem = { productId: string; productName: string; quantityDozens: number; unitCostPerDozen: number };
+type Movement = { id: string; title: string; category: string; amount: number; kind: 'income' | 'expense'; date: string; businessId?: string | null; saleItems?: SaleItem[]; purchaseItems?: PurchaseItem[] };
 type Business = { id: string; name: string; createdAt: string };
 type Product = { id: string; businessId: string; name: string; stock: number; minStock: number; cost: number; salePrice?: number; createdAt: string };
 type Tab = 'Inicio' | 'Movimientos' | 'Explorar' | 'Más';
@@ -45,6 +46,11 @@ export default function App() {
   const [saleProductId,setSaleProductId] = useState<string|null>(null);
   const [saleQuantity,setSaleQuantity] = useState('1');
   const [saleUnitPrice,setSaleUnitPrice] = useState('');
+  const [purchaseForm,setPurchaseForm] = useState(false);
+  const [purchaseBusinessId,setPurchaseBusinessId] = useState<string|null>(null);
+  const [purchaseProductId,setPurchaseProductId] = useState<string|null>(null);
+  const [purchaseQuantity,setPurchaseQuantity] = useState('1');
+  const [purchaseUnitCost,setPurchaseUnitCost] = useState('');
   const [selectedBusinessId,setSelectedBusinessId] = useState<string|null>(null);
   const [movements,setMovements] = useState<Movement[]>([]);
   const [loaded,setLoaded] = useState(false);
@@ -102,8 +108,8 @@ export default function App() {
     setEditingId(null); setTitle(''); setAmount(''); setCategory('General'); setKind('expense'); setSelectedBusinessId(null); setForm(true);
   };
   const openEdit = (item:Movement) => {
-    if (item.saleItems?.length) {
-      Alert.alert('Venta de inventario','Para mantener el inventario correcto, esta venta no se edita como un movimiento común. Si necesitas corregirla, bórrala para devolver las docenas al stock y registra la venta nuevamente.');
+    if (item.saleItems?.length || item.purchaseItems?.length) {
+      Alert.alert('Movimiento de inventario','Esta operación no se edita como un movimiento común para proteger las existencias. Bórrala (se ajustará el stock si es posible) y regístrala nuevamente.');
       return;
     }
     setEditingId(item.id); setTitle(item.title); setAmount(String(item.amount)); setCategory(item.category); setKind(item.kind); setSelectedBusinessId(item.businessId||null); setForm(true);
@@ -124,6 +130,33 @@ export default function App() {
     setSaleQuantity('1');
     setSaleUnitPrice(available[0]?.salePrice?String(available[0].salePrice):'');
     setSaleForm(true);
+  };
+  const openPurchaseForm = (business:Business) => {
+    const available=products.filter(p=>p.businessId===business.id);
+    setPurchaseBusinessId(business.id);
+    setPurchaseProductId(available[0]?.id||null);
+    setPurchaseQuantity('1');
+    setPurchaseUnitCost(available[0]?.cost?String(available[0].cost):'');
+    setPurchaseForm(true);
+  };
+  const savePurchase = () => {
+    const product=products.find(p=>p.id===purchaseProductId&&p.businessId===purchaseBusinessId);
+    const quantity=Number(purchaseQuantity);
+    const unitCost=Number(purchaseUnitCost.replace(/[^0-9]/g,''));
+    if (!product) { Alert.alert('Selecciona un producto','Registra primero un producto en el inventario de este negocio.'); return; }
+    if (!Number.isSafeInteger(quantity)||quantity<=0) { Alert.alert('Cantidad inválida','La cantidad debe ser un número entero de docenas mayor que cero.'); return; }
+    if (!Number.isSafeInteger(unitCost)||unitCost<=0) { Alert.alert('Costo pendiente','Indica un costo por docena mayor que cero en pesos colombianos.'); return; }
+    const total=quantity*unitCost;
+    if (!Number.isSafeInteger(total)) { Alert.alert('Importe demasiado alto','Revisa la cantidad y el costo de la compra.'); return; }
+    const purchase:Movement={
+      id:Date.now().toString(),title:'Compra: '+product.name+' ('+quantity+' docenas)',category:'Compras',
+      amount:total,kind:'expense',date:new Date().toLocaleDateString('es-CO'),businessId:purchaseBusinessId,
+      purchaseItems:[{productId:product.id,productName:product.name,quantityDozens:quantity,unitCostPerDozen:unitCost}]
+    };
+    setProducts(items=>items.map(p=>p.id===product.id?{...p,stock:p.stock+quantity,cost:unitCost}:p));
+    setMovements(items=>[purchase,...items]);
+    setPurchaseForm(false); setPurchaseProductId(null); setPurchaseQuantity('1'); setPurchaseUnitCost('');
+    setTab('Movimientos');
   };
   const saveSale = () => {
     const product=products.find(p=>p.id===saleProductId&&p.businessId===saleBusinessId);
@@ -172,8 +205,8 @@ export default function App() {
     setProductForm(false); setEditingProductId(null); setProductName('');
   };
   const removeProduct = (product:Product) => {
-    if (movements.some(m=>m.saleItems?.some(item=>item.productId===product.id))) {
-      Alert.alert('Producto con ventas','No se puede eliminar porque tiene ventas registradas. Conservamos el producto para mantener el historial y permitir devoluciones correctas de stock.');
+    if (movements.some(m=>m.saleItems?.some(item=>item.productId===product.id)||m.purchaseItems?.some(item=>item.productId===product.id))) {
+      Alert.alert('Producto con historial','No se puede eliminar porque tiene ventas o compras registradas. Conservamos el producto para mantener la trazabilidad y los ajustes de inventario.');
       return;
     }
     Alert.alert('Eliminar producto','¿Quieres eliminar '+product.name+' del inventario?', [{text:'Cancelar',style:'cancel'},{text:'Eliminar',style:'destructive',onPress:()=>setProducts(items=>items.filter(p=>p.id!==product.id))}]);
@@ -196,18 +229,37 @@ export default function App() {
       {text:'Eliminar',style:'destructive',onPress:()=>{setBusinesses(items=>items.filter(b=>b.id!==business.id));setProducts(items=>items.filter(p=>p.businessId!==business.id));}}
     ]);
   };
-  const removeMovement = (item:Movement) => Alert.alert('Eliminar movimiento', item.saleItems?.length?'¿Quieres eliminar esta venta? Las docenas vendidas volverán al inventario.':'¿Quieres eliminar "'+item.title+'"? Esta acción no se puede deshacer.',[
-    {text:'Cancelar',style:'cancel'},
-    {text:'Eliminar',style:'destructive',onPress:()=>{
-      if (item.saleItems?.length) {
-        setProducts(items=>items.map(p=>{
-          const returned=item.saleItems!.filter(saleItem=>saleItem.productId===p.id).reduce((sum,saleItem)=>sum+saleItem.quantityDozens,0);
-          return returned?{...p,stock:p.stock+returned}:p;
-        }));
+  const removeMovement = (item:Movement) => {
+    if (item.purchaseItems?.length) {
+      const insufficient=item.purchaseItems.find(purchaseItem=>{
+        const product=products.find(p=>p.id===purchaseItem.productId);
+        return !product || product.stock<purchaseItem.quantityDozens;
+      });
+      if (insufficient) {
+        Alert.alert('No se puede anular la compra','El inventario actual ya no contiene todas las docenas de esta compra. No podemos restarlas sin dejar el stock negativo.');
+        return;
       }
-      setMovements(items=>items.filter(m=>m.id!==item.id));
-    }}
-  ]);
+    }
+    const description=item.saleItems?.length?'¿Eliminar esta venta? Las docenas volverán al inventario.':item.purchaseItems?.length?'¿Anular esta compra? Se restarán del inventario las docenas que se agregaron.':'¿Quieres eliminar "'+item.title+'"? Esta acción no se puede deshacer.';
+    Alert.alert('Eliminar movimiento',description,[
+      {text:'Cancelar',style:'cancel'},
+      {text:'Eliminar',style:'destructive',onPress:()=>{
+        if (item.saleItems?.length) {
+          setProducts(items=>items.map(p=>{
+            const returned=item.saleItems!.filter(saleItem=>saleItem.productId===p.id).reduce((sum,saleItem)=>sum+saleItem.quantityDozens,0);
+            return returned?{...p,stock:p.stock+returned}:p;
+          }));
+        }
+        if (item.purchaseItems?.length) {
+          setProducts(items=>items.map(p=>{
+            const added=item.purchaseItems!.filter(purchaseItem=>purchaseItem.productId===p.id).reduce((sum,purchaseItem)=>sum+purchaseItem.quantityDozens,0);
+            return added?{...p,stock:p.stock-added}:p;
+          }));
+        }
+        setMovements(items=>items.filter(m=>m.id!==item.id));
+      }}
+    ]);
+  };
 
   const MovementRow = ({item}:{item:Movement}) => (
     <View style={s.movement}>
@@ -291,7 +343,7 @@ export default function App() {
             </View>
             <View style={s.businessActions}>
               <TouchableOpacity style={s.saleButton} onPress={()=>openSaleForm(b)}><Text style={s.quickActionText}>＋ Venta</Text></TouchableOpacity>
-              <TouchableOpacity style={s.purchaseButton} onPress={()=>openBusinessMovement(b,'expense')}><Text style={s.quickActionText}>− Compra</Text></TouchableOpacity>
+              <TouchableOpacity style={s.purchaseButton} onPress={()=>openPurchaseForm(b)}><Text style={s.quickActionText}>− Compra</Text></TouchableOpacity>
             </View>
           </View>;
         })}
@@ -349,6 +401,20 @@ export default function App() {
       <Text style={s.saleTotal}>Total de la venta: {money((Number(saleQuantity)||0)*(Number(saleUnitPrice.replace(/[^0-9]/g,''))||0))}</Text>
       <Text style={s.muted}>El stock se descontará al confirmar. Cada registro de venta corresponde a un producto.</Text>
       <TouchableOpacity style={s.saveButton} onPress={saveSale}><Text style={s.saveText}>Confirmar venta y descontar stock</Text></TouchableOpacity>
+    </View></View>}
+
+    {purchaseForm&&<View style={s.overlay}><View style={s.form}>
+      <View style={s.formHeader}><Text style={s.sectionTitle}>Registrar compra de inventario</Text><TouchableOpacity onPress={()=>setPurchaseForm(false)}><Text style={s.close}>✕</Text></TouchableOpacity></View>
+      <Text style={s.fieldLabel}>Negocio</Text><Text style={s.input}>{businesses.find(b=>b.id===purchaseBusinessId)?.name||'Negocio'}</Text>
+      <Text style={s.fieldLabel}>Producto</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
+        {products.filter(p=>p.businessId===purchaseBusinessId).map(p=><TouchableOpacity key={p.id} onPress={()=>{setPurchaseProductId(p.id);setPurchaseUnitCost(p.cost?String(p.cost):'');}} style={[s.chip,purchaseProductId===p.id&&s.chipActive]}><Text style={[s.chipText,purchaseProductId===p.id&&s.chipTextActive]}>{p.name} · {p.stock} doc.</Text></TouchableOpacity>)}
+      </ScrollView>
+      <Text style={s.fieldLabel}>Cantidad comprada (docenas)</Text><TextInput value={purchaseQuantity} onChangeText={setPurchaseQuantity} keyboardType="number-pad" placeholder="Ej. 5" style={s.input}/>
+      <Text style={s.fieldLabel}>Costo por docena (COP)</Text><TextInput value={purchaseUnitCost} onChangeText={setPurchaseUnitCost} keyboardType="number-pad" placeholder="Costo de esta compra" style={s.input}/>
+      <Text style={s.saleTotal}>Total de la compra: {money((Number(purchaseQuantity)||0)*(Number(purchaseUnitCost.replace(/[^0-9]/g,''))||0))}</Text>
+      <Text style={s.muted}>Al confirmar, las docenas se sumarán al inventario y el importe se registrará como gasto de este negocio.</Text>
+      <TouchableOpacity style={s.saveButton} onPress={savePurchase}><Text style={s.saveText}>Confirmar compra y aumentar stock</Text></TouchableOpacity>
     </View></View>}
 
     {productForm&&<View style={s.overlay}><View style={s.form}>
