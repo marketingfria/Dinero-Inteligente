@@ -90,3 +90,12 @@ Abrir el repositorio y leer primero este archivo, README.md, docs/PLAN_DE_DESARR
 - El encabezado reserva espacio para la barra de estado superior; la navegación inferior y el botón flotante consideran el inset inferior del sistema.
 - El contenido desplazable deja espacio adicional al final y los formularios respetan los márgenes superior e inferior.
 - Objetivo: evitar que el contenido quede debajo de la barra superior o de los controles de navegación de Android. Pendiente confirmar visualmente en el teléfono del usuario tras instalar el APK recompilado.
+
+
+## Widget Android de saldo (2026-12-04)
+- Se incorporó `react-native-android-widget` con un proveedor nativo Android registrado mediante el config plugin de Expo.
+- El widget `BalanceWidget` está diseñado en formato ancho 4×2, con fondo azul tinta, acento lima, saldo consolidado COP sin decimales y acción para abrir la app.
+- `index.ts` registra el punto de entrada de Expo y el `widgetTaskHandler`; el manejador lee `di_movements` de AsyncStorage al agregar/actualizar el widget.
+- `App.tsx` solicita actualizar el widget al cambiar ingresos o gastos y ofrece el botón **Anclar saldo en inicio**, que llama a la solicitud nativa de fijación de Android. Si el launcher no admite esa solicitud, muestra instrucciones para añadirlo desde el catálogo de Widgets.
+- El widget presenta el saldo consolidado informativo (Personal + negocios); no combina ni modifica los saldos separados.
+- Pendiente: ejecutar validación TypeScript y compilación APK, instalar el APK y confirmar visualmente la adición, la actualización tras registrar movimientos y la apertura de la app. No afirmar que está probado hasta verificarlo en el dispositivo.
