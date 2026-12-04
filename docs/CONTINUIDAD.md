@@ -109,3 +109,11 @@ Abrir el repositorio y leer primero este archivo, README.md, docs/PLAN_DE_DESARR
 - Se registran aportes y retiros con concepto, fecha y valor en COP sin decimales. Los retiros no pueden superar el saldo ahorrado disponible.
 - El saldo de Ahorros es independiente: no modifica Personal, ningún negocio ni el widget/saldo consolidado (que continúa representando Personal + negocios).
 - Pendiente: validar TypeScript, generar un APK nuevo, instalarlo y probar aportes/retiros en Android. Metas de ahorro y edición/eliminación de registros quedan para una siguiente iteración.
+
+
+## Transferencias Personal ↔ Ahorros (2026-12-04)
+- La categoría `Ahorro` en un gasto personal crea un registro vinculado en `di_savings`: el gasto reduce Personal y el aporte incrementa Ahorros por el mismo importe.
+- Desde Ahorros, un aporte genera el gasto personal vinculado; un retiro genera un ingreso personal vinculado. Ambos movimientos quedan enlazados mediante `movementId` para conservar trazabilidad.
+- Se valida que los aportes no superen el saldo Personal y que los retiros no superen el saldo de Ahorros.
+- Los movimientos de traslado vinculados no se editan de forma aislada. Al eliminar el movimiento se elimina también su registro de ahorro asociado, evitando saldos huérfanos.
+- Los traslados no se pueden asignar a negocios. El saldo total y el widget siguen mostrando Personal + negocios; Ahorros queda reservado fuera del consolidado.
