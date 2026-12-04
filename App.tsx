@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 
 type Movement = { id: string; title: string; category: string; amount: number; kind: 'income' | 'expense'; date: string; businessId?: string | null };
 type Business = { id: string; name: string; createdAt: string };
+type Product = { id: string; businessId: string; name: string; stock: number; minStock: number; cost: number; createdAt: string };
 type Tab = 'Inicio' | 'Movimientos' | 'Explorar' | 'Más';
 type ModuleName = 'Negocios' | 'Presupuestos y metas' | 'Estadísticas' | 'Deudas' | 'Informes' | 'Asistente' | 'Usuarios y permisos';
 type Filter = 'Todos' | 'Ingresos' | 'Gastos';
@@ -28,6 +29,15 @@ export default function App() {
   const [businessesLoaded,setBusinessesLoaded] = useState(false);
   const [businessForm,setBusinessForm] = useState(false);
   const [businessName,setBusinessName] = useState('');
+  const [products,setProducts] = useState<Product[]>([]);
+  const [productsLoaded,setProductsLoaded] = useState(false);
+  const [productForm,setProductForm] = useState(false);
+  const [editingProductId,setEditingProductId] = useState<string|null>(null);
+  const [productBusinessId,setProductBusinessId] = useState<string|null>(null);
+  const [productName,setProductName] = useState('');
+  const [productStock,setProductStock] = useState('');
+  const [productMinStock,setProductMinStock] = useState('');
+  const [productCost,setProductCost] = useState('');
   const [selectedBusinessId,setSelectedBusinessId] = useState<string|null>(null);
   const [movements,setMovements] = useState<Movement[]>([]);
   const [loaded,setLoaded] = useState(false);
@@ -48,6 +58,9 @@ export default function App() {
     }).catch(() => setMovements([])).finally(() => setLoaded(true));
   },[]);
   useEffect(() => {
+    AsyncStorage.getItem('di_products').then(value => { if (value) setProducts(JSON.parse(value) as Product[]); }).catch(() => {}).finally(() => setProductsLoaded(true));
+  },[]);
+  useEffect(() => {
     AsyncStorage.getItem('di_businesses').then(value => { if (value) setBusinesses(JSON.parse(value) as Business[]); }).catch(() => {}).finally(() => setBusinessesLoaded(true));
   },[]);
   useEffect(() => {
@@ -56,6 +69,9 @@ export default function App() {
   useEffect(() => {
     if (businessesLoaded) AsyncStorage.setItem('di_businesses',JSON.stringify(businesses)).catch(() => Alert.alert('Aviso','No se pudo guardar el negocio en este dispositivo.'));
   },[businesses,businessesLoaded]);
+  useEffect(() => {
+    if (productsLoaded) AsyncStorage.setItem('di_products',JSON.stringify(products)).catch(() => Alert.alert('Aviso','No se pudo guardar el inventario en este dispositivo.'));
+  },[products,productsLoaded]);
 
   const income = useMemo(() => movements.filter(m=>m.kind==='income').reduce((s,m)=>s+m.amount,0),[movements]);
   const expenses = useMemo(() => movements.filter(m=>m.kind==='expense').reduce((s,m)=>s+m.amount,0),[movements]);
@@ -95,6 +111,17 @@ export default function App() {
     setForm(false); setEditingId(null); setTitle(''); setAmount('');
     setTab('Movimientos');
   };
+  const openProductForm = (business:Business, product?:Product) => {
+    setProductBusinessId(business.id); setEditingProductId(product?.id||null); setProductName(product?.name||''); setProductStock(product?String(product.stock):''); setProductMinStock(product?String(product.minStock):''); setProductCost(product?String(product.cost):''); setProductForm(true);
+  };
+  const saveProduct = () => {
+    const name=productName.trim(); const stock=Number(productStock); const minStock=Number(productMinStock||'0'); const cost=Number(productCost||'0');
+    if (!productBusinessId || !name || !Number.isSafeInteger(stock) || stock<0 || !Number.isSafeInteger(minStock) || minStock<0 || !Number.isSafeInteger(cost) || cost<0) { Alert.alert('Datos inválidos','Completa el nombre y usa cantidades y costos enteros iguales o mayores que cero.'); return; }
+    if (editingProductId) setProducts(items=>items.map(p=>p.id===editingProductId?{...p,name,stock,minStock,cost}:p));
+    else setProducts(items=>[{id:Date.now().toString(),businessId:productBusinessId,name,stock,minStock,cost,createdAt:new Date().toLocaleDateString('es-CO')},...items]);
+    setProductForm(false); setEditingProductId(null); setProductName('');
+  };
+  const removeProduct = (product:Product) => Alert.alert('Eliminar producto','¿Quieres eliminar '+product.name+' del inventario?', [{text:'Cancelar',style:'cancel'},{text:'Eliminar',style:'destructive',onPress:()=>setProducts(items=>items.filter(p=>p.id!==product.id))}]);
   const saveBusiness = () => {
     const name = businessName.trim();
     if (!name) { Alert.alert('Falta el nombre','Escribe el nombre del negocio.'); return; }
@@ -183,6 +210,10 @@ export default function App() {
               <View style={s.businessTotals}><Text style={s.businessIncome}>Entradas {money(todayIncome)}</Text><Text style={s.businessExpense}>Salidas {money(todayExpenses)}</Text></View>
               <Text style={s.dailyNet}>Movimiento neto del día: {money(todayIncome-todayExpenses)}</Text>
             </View>
+            <View style={s.inventoryBox}>
+              <View style={s.inventoryHeader}><Text style={s.dailyTitle}>INVENTARIO</Text><TouchableOpacity onPress={()=>openProductForm(b)}><Text style={s.link}>＋ Producto</Text></TouchableOpacity></View>
+              {products.filter(p=>p.businessId===b.id).length===0 ? <Text style={s.inventoryEmpty}>Todavía no hay productos registrados.</Text> : products.filter(p=>p.businessId===b.id).map(p=><View key={p.id} style={s.productRow}><View style={{flex:1}}><Text style={s.productName}>{p.name}</Text><Text style={s.muted}>Stock: {p.stock} · Mínimo: {p.minStock} · Costo: {money(p.cost)}</Text></View><View style={{alignItems:'flex-end',gap:5}}>{p.stock<=p.minStock&&<Text style={s.lowStock}>Stock bajo</Text>}<View style={s.rowActions}><TouchableOpacity onPress={()=>openProductForm(b,p)}><Text style={s.actionText}>Editar</Text></TouchableOpacity><TouchableOpacity onPress={()=>removeProduct(p)}><Text style={[s.actionText,{color:C.coral}]}>Borrar</Text></TouchableOpacity></View></View></View>)}
+            </View>
             <View style={s.businessActions}>
               <TouchableOpacity style={s.saleButton} onPress={()=>openBusinessMovement(b,'income')}><Text style={s.quickActionText}>＋ Venta</Text></TouchableOpacity>
               <TouchableOpacity style={s.purchaseButton} onPress={()=>openBusinessMovement(b,'expense')}><Text style={s.quickActionText}>− Compra</Text></TouchableOpacity>
@@ -230,6 +261,15 @@ export default function App() {
       <TouchableOpacity style={s.saveButton} onPress={saveMovement}><Text style={s.saveText}>{editingId?'Guardar cambios':'Guardar movimiento'}</Text></TouchableOpacity>
     </View></View>}
 
+    {productForm&&<View style={s.overlay}><View style={s.form}>
+      <View style={s.formHeader}><Text style={s.sectionTitle}>{editingProductId?'Editar producto':'Agregar producto'}</Text><TouchableOpacity onPress={()=>setProductForm(false)}><Text style={s.close}>✕</Text></TouchableOpacity></View>
+      <Text style={s.fieldLabel}>Nombre del producto</Text><TextInput value={productName} onChangeText={setProductName} placeholder="Ej. Camiseta básica" style={s.input}/>
+      <Text style={s.fieldLabel}>Existencias actuales (unidades)</Text><TextInput value={productStock} onChangeText={setProductStock} keyboardType="number-pad" placeholder="Ej. 25" style={s.input}/>
+      <Text style={s.fieldLabel}>Alerta cuando queden (unidades)</Text><TextInput value={productMinStock} onChangeText={setProductMinStock} keyboardType="number-pad" placeholder="Ej. 5" style={s.input}/>
+      <Text style={s.fieldLabel}>Costo por unidad (COP)</Text><TextInput value={productCost} onChangeText={setProductCost} keyboardType="number-pad" placeholder="Ej. 18000" style={s.input}/>
+      <TouchableOpacity style={s.saveButton} onPress={saveProduct}><Text style={s.saveText}>{editingProductId?'Guardar producto':'Agregar al inventario'}</Text></TouchableOpacity>
+    </View></View>}
+
     {businessForm&&<View style={s.overlay}><View style={s.form}>
       <View style={s.formHeader}><Text style={s.sectionTitle}>Agregar negocio</Text><TouchableOpacity onPress={()=>setBusinessForm(false)}><Text style={s.close}>✕</Text></TouchableOpacity></View>
       <Text style={s.fieldLabel}>Nombre del negocio</Text><TextInput value={businessName} onChangeText={setBusinessName} placeholder="Ej. Tienda, Boutique, Restaurante" style={s.input} autoFocus/>
@@ -245,7 +285,7 @@ const s=StyleSheet.create({
  safe:{flex:1,backgroundColor:C.bg},header:{paddingHorizontal:22,paddingTop:14,paddingBottom:16,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},eyebrow:{fontSize:10,letterSpacing:1.6,fontWeight:'900',color:C.violet},heading:{fontSize:27,fontWeight:'900',color:C.ink,marginTop:3},avatar:{width:42,height:42,borderRadius:15,backgroundColor:C.lime,alignItems:'center',justifyContent:'center'},content:{paddingHorizontal:20,paddingBottom:115},
  balanceCard:{backgroundColor:C.ink,borderRadius:25,padding:22,marginTop:6},cardLabel:{fontSize:10,letterSpacing:1.2,color:'#C7C8D1',fontWeight:'800'},balance:{fontSize:34,fontWeight:'900',color:'#FFFFFF',marginTop:12},balanceFooter:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:17},balanceCaption:{color:'#C7C8D1',fontSize:12},status:{color:C.lime,fontSize:10,fontWeight:'800'},metrics:{flexDirection:'row',gap:12,marginTop:14},metric:{flex:1,backgroundColor:C.white,borderRadius:18,padding:15},metricLabel:{color:C.muted,fontSize:12,fontWeight:'700'},metricValue:{fontSize:17,fontWeight:'900',marginTop:9},
  backLink:{color:C.violet,fontWeight:'800',fontSize:12,marginTop:8},intro:{color:C.muted,fontSize:13,lineHeight:20,marginTop:2,marginBottom:8},moduleGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:10},moduleCard:{width:'48%',backgroundColor:C.white,borderRadius:18,padding:14,minHeight:165},moduleIcon:{width:48,height:48,borderRadius:15,backgroundColor:'#F0EDFF',alignItems:'center',justifyContent:'center',marginBottom:12},moduleTitle:{fontSize:13,fontWeight:'900',color:C.ink},moduleDescription:{fontSize:11,color:C.muted,lineHeight:16,marginTop:5},moduleArrow:{fontSize:11,color:C.violet,fontWeight:'900',marginTop:12},detailCard:{backgroundColor:C.white,borderRadius:22,padding:22,alignItems:'center',marginBottom:20},pendingPill:{backgroundColor:'#F0EDFF',borderRadius:20,paddingHorizontal:12,paddingVertical:8,marginTop:18},pendingText:{color:C.violet,fontSize:9,fontWeight:'900',letterSpacing:1},featureRow:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:14,padding:14,marginTop:9,gap:10},featureIcon:{fontSize:18,color:'#719C24',fontWeight:'900'},featureText:{flex:1,fontSize:12,color:C.ink,lineHeight:18},settingRow:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:15,padding:15,marginTop:10,gap:12},settingValue:{fontSize:12,color:C.violet,fontWeight:'900'},
- businessCard:{backgroundColor:C.white,borderRadius:18,padding:16,marginTop:12},businessCardTop:{flexDirection:'row',alignItems:'center',gap:10},businessEmoji:{width:44,height:44,borderRadius:14,backgroundColor:'#F0EDFF',alignItems:'center',justifyContent:'center'},businessBalance:{fontSize:24,fontWeight:'900',color:C.ink,marginTop:15},businessTotals:{flexDirection:'row',justifyContent:'space-between',marginTop:9},businessIncome:{fontSize:11,color:'#719C24',fontWeight:'800'},businessExpense:{fontSize:11,color:C.coral,fontWeight:'800'},dailyBox:{backgroundColor:'#F4F2ED',borderRadius:13,padding:12,marginTop:14},dailyTitle:{fontSize:9,color:C.muted,fontWeight:'900',letterSpacing:1},dailyNet:{fontSize:11,color:C.ink,fontWeight:'800',marginTop:9},businessActions:{flexDirection:'row',gap:9,marginTop:12},saleButton:{flex:1,backgroundColor:'#EAF4D7',borderRadius:12,padding:12,alignItems:'center'},purchaseButton:{flex:1,backgroundColor:'#FFE8E5',borderRadius:12,padding:12,alignItems:'center'},quickActionText:{fontSize:12,color:C.ink,fontWeight:'900'},
+ businessCard:{backgroundColor:C.white,borderRadius:18,padding:16,marginTop:12},inventoryBox:{backgroundColor:'#F8F7F3',borderRadius:13,padding:12,marginTop:13},inventoryHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},inventoryEmpty:{fontSize:11,color:C.muted,marginTop:10},productRow:{flexDirection:'row',alignItems:'center',paddingVertical:10,borderBottomWidth:1,borderBottomColor:C.line},productName:{fontSize:12,fontWeight:'900',color:C.ink},lowStock:{fontSize:9,color:'#C34D43',fontWeight:'900',backgroundColor:'#FFE8E5',paddingHorizontal:7,paddingVertical:4,borderRadius:8},businessCardTop:{flexDirection:'row',alignItems:'center',gap:10},businessEmoji:{width:44,height:44,borderRadius:14,backgroundColor:'#F0EDFF',alignItems:'center',justifyContent:'center'},businessBalance:{fontSize:24,fontWeight:'900',color:C.ink,marginTop:15},businessTotals:{flexDirection:'row',justifyContent:'space-between',marginTop:9},businessIncome:{fontSize:11,color:'#719C24',fontWeight:'800'},businessExpense:{fontSize:11,color:C.coral,fontWeight:'800'},dailyBox:{backgroundColor:'#F4F2ED',borderRadius:13,padding:12,marginTop:14},dailyTitle:{fontSize:9,color:C.muted,fontWeight:'900',letterSpacing:1},dailyNet:{fontSize:11,color:C.ink,fontWeight:'800',marginTop:9},businessActions:{flexDirection:'row',gap:9,marginTop:12},saleButton:{flex:1,backgroundColor:'#EAF4D7',borderRadius:12,padding:12,alignItems:'center'},purchaseButton:{flex:1,backgroundColor:'#FFE8E5',borderRadius:12,padding:12,alignItems:'center'},quickActionText:{fontSize:12,color:C.ink,fontWeight:'900'},
  sectionHead:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:26,marginBottom:8},sectionTitle:{fontSize:17,fontWeight:'900',color:C.ink},link:{color:C.violet,fontWeight:'800',fontSize:12},movement:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:17,padding:12,marginTop:9,gap:10},movementIcon:{width:42,height:42,borderRadius:14,alignItems:'center',justifyContent:'center'},movementTitle:{fontSize:13,fontWeight:'800',color:C.ink},muted:{fontSize:11,color:C.muted,marginTop:4},movementAmount:{fontSize:11,fontWeight:'900',textAlign:'right'},amountActions:{alignItems:'flex-end',gap:7},rowActions:{flexDirection:'row',gap:12},actionText:{fontSize:10,color:C.violet,fontWeight:'900'},
  empty:{alignItems:'center',paddingTop:55,paddingHorizontal:25},centerMuted:{textAlign:'center',color:C.muted,lineHeight:21,marginTop:10},note:{fontSize:11,color:C.violet,fontWeight:'700',marginTop:16},search:{backgroundColor:C.white,borderRadius:13,paddingHorizontal:14,paddingVertical:12,fontSize:13,color:C.ink,marginTop:3},chips:{gap:8,paddingVertical:12},chip:{paddingHorizontal:13,paddingVertical:9,borderRadius:20,backgroundColor:'#E8E6E0'},chipActive:{backgroundColor:C.violet},categoryActive:{backgroundColor:C.ink},chipText:{fontSize:11,color:C.muted,fontWeight:'800'},chipTextActive:{color:C.white},results:{fontSize:11,color:C.muted,fontWeight:'700',marginTop:4},
  nav:{position:'absolute',bottom:0,left:0,right:0,backgroundColor:C.white,borderTopWidth:1,borderColor:C.line,flexDirection:'row',paddingTop:10,paddingBottom:16},navItem:{flex:1,alignItems:'center',gap:3},navIcon:{fontSize:21,fontWeight:'900'},navText:{fontSize:9},fab:{position:'absolute',bottom:74,right:22,width:56,height:56,borderRadius:20,backgroundColor:C.violet,alignItems:'center',justifyContent:'center',elevation:5},fabText:{color:'#FFFFFF',fontSize:31,marginTop:-3},
