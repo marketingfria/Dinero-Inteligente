@@ -40,6 +40,7 @@ Este documento conserva las decisiones y el estado del proyecto para continuar e
 - Persistencia de negocios: AsyncStorage, clave di_businesses.
 - Plan: docs/PLAN_DE_DESARROLLO.md.
 - README: README.md.
+- Validación automática de TypeScript: workflow .github/workflows/typecheck.yml, ejecutado en GitHub Actions. Última ejecución: correcta (npm run typecheck).
 
 ## Implementado
 - Saldos separados para Personal y cada negocio, más un saldo total consolidado calculado como la suma de todos los ámbitos.
@@ -65,7 +66,7 @@ Este documento conserva las decisiones y el estado del proyecto para continuar e
 - Implementar funciones internas de Presupuestos y metas, Estadísticas, Deudas, Informes, Asistente y Usuarios/permisos.
 - Completar funcionalidades de Negocios: historial/cierre de caja diaria y alertas de reposición más avanzadas.
 - Filtros por fecha, periodos y categorías personalizables.
-- Pruebas automáticas/manuales, accesibilidad y seguridad.
+- Pruebas funcionales manuales en Android, accesibilidad y seguridad. La comprobación estática de TypeScript ya se ejecuta automáticamente en GitHub Actions.
 - Migrar AsyncStorage a SQLite y añadir autenticación/sincronización segura.
 - Compilar y probar en Android. No afirmar que está probado hasta realizarlo.
 
