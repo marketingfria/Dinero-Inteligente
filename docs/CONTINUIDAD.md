@@ -48,12 +48,15 @@ Este documento conserva las decisiones y el estado del proyecto para continuar e
 - Alta de negocios con nombre, guardado local y eliminación con confirmación.
 - Asignación de ingresos y gastos a Personal/General o a un negocio.
 - Cada ficha de negocio calcula sus ingresos, gastos y resultado a partir de sus movimientos asignados.
+- Acciones rápidas Venta y Compra: abren el formulario con tipo, concepto, categoría y negocio preseleccionados.
+- Resumen de caja del día por negocio: calcula entradas, salidas y neto usando los movimientos registrados con la fecha local actual.
+- Las ventas y compras se guardan como movimientos ordinarios y actualizan el único saldo general.
 - Eliminar un negocio conserva sus movimientos y los devuelve a Personal/General.
 - Los movimientos de todos los ámbitos siguen sumándose al saldo general.
 
 ## Pendiente
 - Implementar funciones internas de Presupuestos y metas, Estadísticas, Deudas, Informes, Asistente y Usuarios/permisos.
-- Completar funcionalidades de Negocios: ventas, compras, caja diaria e inventario.
+- Completar funcionalidades de Negocios: historial/cierre de caja diaria, inventario y alertas de existencias.
 - Filtros por fecha, periodos y categorías personalizables.
 - Pruebas automáticas/manuales, accesibilidad y seguridad.
 - Migrar AsyncStorage a SQLite y añadir autenticación/sincronización segura.
