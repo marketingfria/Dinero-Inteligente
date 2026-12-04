@@ -6,6 +6,10 @@ on:
     branches: [main]
     paths:
       - "App.tsx"
+      - "BalanceWidget.tsx"
+      - "widget-task-handler.tsx"
+      - "index.ts"
+      - "assets/**"
       - "app.json"
       - "package.json"
       - "tsconfig.json"
