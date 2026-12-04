@@ -33,6 +33,9 @@ Las secciones que muestran el estado de planificación son la estructura visual 
 3. Ejecutar `npx expo start`.
 4. Abrir el proyecto con Expo Go en Android.
 
+## Widget de Android
+La app incluye un widget de pantalla de inicio llamado **Dinero Inteligente · Saldo**. Se puede anclar desde el botón de Inicio o manualmente desde el catálogo de Widgets de Android. Muestra el saldo total consolidado y se actualiza al registrar cambios en los movimientos. Al tocarlo, abre la aplicación. Requiere instalar una compilación Android que incluya el módulo nativo; no funciona en Expo Go.
+
 ## Estado actual
 La aplicación incluye saldos separados para Personal y cada negocio, un total consolidado en Inicio, registro de ingresos y gastos, edición, eliminación, búsqueda y filtros locales. El módulo Negocios permite crear negocios, asignarles movimientos y consultar sus ingresos, gastos y resultado. El inventario maneja existencias en docenas y permite registrar ventas y compras por producto con actualización automática de stock. Los demás módulos están incorporados a la navegación y se implementarán por etapas.
 
