@@ -17,16 +17,17 @@ Este documento conserva las decisiones y el estado del proyecto para continuar e
 - El usuario prefiere revisar cada módulo y quitar o modificar cualquier elemento que no le guste.
 
 ## Decisiones funcionales obligatorias
-- Debe existir un único saldo general calculado como ingresos menos gastos.
+- Los saldos de Personal y de cada negocio deben mantenerse separados. Un movimiento personal solo afecta el saldo personal; un movimiento asignado a un negocio solo afecta ese negocio.
+- Inicio debe mostrar un saldo total consolidado (Personal + todos los negocios), además de mostrar cada saldo individual por separado.
 - NO implementar módulo de cuentas bancarias, billeteras ni transferencias.
-- Cada gasto reduce automáticamente el saldo general; cada ingreso lo aumenta.
-- Editar o eliminar movimientos debe recalcular el saldo correctamente.
-- Los movimientos pueden ser personales o asignarse a un negocio, sin crear saldos/cuentas bancarias separados.
+- Cada gasto reduce únicamente el saldo de su ámbito; cada ingreso aumenta únicamente el saldo de su ámbito.
+- Editar o eliminar movimientos debe recalcular los saldos del ámbito correspondiente y el total consolidado.
+- El saldo consolidado es una suma informativa, no una cuenta ni una bolsa de dinero compartida.
 - Persistencia local en el dispositivo; migración a SQLite prevista.
 - Supabase se contempla para autenticación, sincronización y permisos, más adelante.
 
 ## Navegación actual
-- Inicio: saldo general, totales de ingresos y gastos y movimientos recientes.
+- Inicio: saldo total consolidado, ingresos/gastos totales, saldo personal separado, saldo individual de cada negocio y movimientos recientes.
 - Movimientos: alta, edición, borrado, búsqueda, filtros por tipo y categoría.
 - Explorar: catálogo de Negocios, Presupuestos y metas, Estadísticas, Deudas, Informes, Asistente y Usuarios y permisos.
 - Más: preferencias visuales, moneda y privacidad.
@@ -41,19 +42,20 @@ Este documento conserva las decisiones y el estado del proyecto para continuar e
 - README: README.md.
 
 ## Implementado
-- Saldo único calculado con movimientos.
+- Saldos separados para Personal y cada negocio, más un saldo total consolidado calculado como la suma de todos los ámbitos.
 - Registro, edición, eliminación con confirmación, búsqueda y filtros de movimientos.
 - Formato COP sin decimales.
 - Catálogo visual de módulos e iconos.
 - Alta de negocios con nombre, guardado local y eliminación con confirmación.
 - Asignación de ingresos y gastos a Personal/General o a un negocio.
-- Cada ficha de negocio calcula sus ingresos, gastos y resultado a partir de sus movimientos asignados.
+- Cada ficha de negocio calcula sus ingresos, gastos y saldo propio a partir de sus movimientos asignados; estos no se mezclan con Personal.
+- Inicio muestra el total consolidado y tarjetas separadas para Personal y cada negocio, con ingresos y gastos propios.
 - Acciones rápidas Venta y Compra: abren el formulario con tipo, concepto, categoría y negocio preseleccionados.
 - Resumen de caja del día por negocio: calcula entradas, salidas y neto usando los movimientos registrados con la fecha local actual.
 - Inventario local por negocio, persistido en AsyncStorage (`di_products`): crear, editar y eliminar productos; registrar existencias en docenas, costo por docena y nivel mínimo en docenas; mostrar alerta visual cuando el stock sea igual o inferior al mínimo.
 - Las ventas y compras se guardan como movimientos ordinarios y actualizan el único saldo general.
 - Eliminar un negocio conserva sus movimientos y los devuelve a Personal/General.
-- Los movimientos de todos los ámbitos siguen sumándose al saldo general.
+- El saldo total consolidado suma Personal y todos los negocios, pero los saldos individuales permanecen separados.
 
 ## Pendiente
 - Implementar funciones internas de Presupuestos y metas, Estadísticas, Deudas, Informes, Asistente y Usuarios/permisos.
@@ -64,6 +66,7 @@ Este documento conserva las decisiones y el estado del proyecto para continuar e
 - Compilar y probar en Android. No afirmar que está probado hasta realizarlo.
 
 ## Último avance (2026-12-04)
+- Se definió y aplicó la separación financiera: Personal y cada negocio tienen saldos independientes. Inicio presenta el saldo total consolidado y un desglose por ámbito con ingresos, gastos y saldo propio. La suma consolidada no mezcla ni reasigna movimientos.
 - Se incorporó inventario básico por negocio en `App.tsx`.
 - Cada producto tiene nombre, existencias actuales expresadas en docenas, stock mínimo expresado en docenas y costo por docena en COP. La unidad comercial definida para esta tienda es la docena (12 jeans).
 - Se puede agregar, editar y eliminar un producto desde la ficha de su negocio.
