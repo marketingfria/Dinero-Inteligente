@@ -25,6 +25,7 @@ export default function App() {
   const [tab,setTab] = useState<Tab>('Inicio');
   const [activeModule,setActiveModule] = useState<ModuleName|null>(null);
   const [businesses,setBusinesses] = useState<Business[]>([]);
+  const [businessesLoaded,setBusinessesLoaded] = useState(false);
   const [businessForm,setBusinessForm] = useState(false);
   const [businessName,setBusinessName] = useState('');
   const [selectedBusinessId,setSelectedBusinessId] = useState<string|null>(null);
@@ -47,14 +48,14 @@ export default function App() {
     }).catch(() => setMovements([])).finally(() => setLoaded(true));
   },[]);
   useEffect(() => {
-    AsyncStorage.getItem('di_businesses').then(value => { if (value) setBusinesses(JSON.parse(value) as Business[]); }).catch(() => {});
+    AsyncStorage.getItem('di_businesses').then(value => { if (value) setBusinesses(JSON.parse(value) as Business[]); }).catch(() => {}).finally(() => setBusinessesLoaded(true));
   },[]);
   useEffect(() => {
     if (loaded) AsyncStorage.setItem('di_movements',JSON.stringify(movements)).catch(() => Alert.alert('Aviso','No se pudo guardar el cambio en este dispositivo.'));
   },[movements,loaded]);
   useEffect(() => {
-    AsyncStorage.setItem('di_businesses',JSON.stringify(businesses)).catch(() => Alert.alert('Aviso','No se pudo guardar el negocio en este dispositivo.'));
-  },[businesses]);
+    if (businessesLoaded) AsyncStorage.setItem('di_businesses',JSON.stringify(businesses)).catch(() => Alert.alert('Aviso','No se pudo guardar el negocio en este dispositivo.'));
+  },[businesses,businessesLoaded]);
 
   const income = useMemo(() => movements.filter(m=>m.kind==='income').reduce((s,m)=>s+m.amount,0),[movements]);
   const expenses = useMemo(() => movements.filter(m=>m.kind==='expense').reduce((s,m)=>s+m.amount,0),[movements]);
@@ -106,7 +107,7 @@ export default function App() {
       <View style={[s.movementIcon,{backgroundColor:item.kind==='income'?'#EEF7D9':'#FFE8E5'}]}><Text style={{fontSize:18}}>{item.kind==='income'?'↙':'↗'}</Text></View>
       <View style={{flex:1}}>
         <Text style={s.movementTitle}>{item.title}</Text>
-        <Text style={s.muted}>{item.category} · {item.date}</Text>
+        <Text style={s.muted}>{item.category} · {item.date}{item.businessId&&businesses.find(b=>b.id===item.businessId)?' · '+businesses.find(b=>b.id===item.businessId)?.name:''}</Text>
       </View>
       <View style={s.amountActions}>
         <Text style={[s.movementAmount,{color:item.kind==='income'?'#56851B':C.ink}]}>{item.kind==='income'?'+':'−'}{money(item.amount)}</Text>
