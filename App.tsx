@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 
@@ -24,7 +25,10 @@ const modules: {title:ModuleName;icon:string;description:string;detail:string}[]
   {title:'Usuarios y permisos',icon:'🔐',description:'Acceso para personas autorizadas',detail:'Administra quién puede acceder a la información y qué acciones puede realizar. Requiere configurar autenticación segura.'}
 ];
 
-export default function App() {
+export default function App() { return <SafeAreaProvider><AppContent /></SafeAreaProvider>; }
+
+function AppContent() {
+  const insets = useSafeAreaInsets();
   const [tab,setTab] = useState<Tab>('Inicio');
   const [activeModule,setActiveModule] = useState<ModuleName|null>(null);
   const [businesses,setBusinesses] = useState<Business[]>([]);
@@ -272,10 +276,10 @@ export default function App() {
     <View style={s.empty}><Text style={{fontSize:42}}>{icon}</Text><Text style={s.sectionTitle}>{heading}</Text><Text style={s.centerMuted}>{description}</Text><Text style={s.note}>Módulo previsto para una siguiente etapa.</Text></View>
   );
 
-  return <SafeAreaView style={s.safe}>
+  return <View style={s.safe}>
     <StatusBar style="dark"/>
-    <View style={s.header}><View style={{flex:1}}><Text style={s.eyebrow}>DINERO INTELIGENTE</Text>{activeModule?<TouchableOpacity onPress={()=>setActiveModule(null)}><Text style={s.backLink}>‹ Volver a explorar</Text></TouchableOpacity>:null}<Text style={s.heading}>{activeModule||tab}</Text></View><View style={s.avatar}><Text style={{fontWeight:'900',color:C.ink}}>DI</Text></View></View>
-    <ScrollView contentContainerStyle={s.content}>
+    <View style={[s.header,{paddingTop:14+insets.top}]}><View style={{flex:1}}><Text style={s.eyebrow}>DINERO INTELIGENTE</Text>{activeModule?<TouchableOpacity onPress={()=>setActiveModule(null)}><Text style={s.backLink}>‹ Volver a explorar</Text></TouchableOpacity>:null}<Text style={s.heading}>{activeModule||tab}</Text></View><View style={s.avatar}><Text style={{fontWeight:'900',color:C.ink}}>DI</Text></View></View>
+    <ScrollView contentContainerStyle={[s.content,{paddingBottom:115+insets.bottom}]}>
       {tab==='Inicio' && <>
         <View style={s.balanceCard}><Text style={s.cardLabel}>SALDO TOTAL CONSOLIDADO</Text><Text style={s.balance}>{money(income-expenses)}</Text><View style={s.balanceFooter}><Text style={s.balanceCaption}>Personal + negocios · COP</Text><Text style={s.status}>● Datos locales</Text></View></View>
         <View style={s.metrics}><View style={s.metric}><Text style={s.metricLabel}>Ingresos totales</Text><Text style={[s.metricValue,{color:'#719C24'}]}>{money(income)}</Text></View><View style={s.metric}><Text style={s.metricLabel}>Gastos totales</Text><Text style={[s.metricValue,{color:C.coral}]}>{money(expenses)}</Text></View></View>
@@ -359,7 +363,7 @@ export default function App() {
       </>}
     </ScrollView>
 
-    {form&&<View style={s.overlay}><View style={s.form}>
+    {form&&<View style={[s.overlay,{top:insets.top,bottom:insets.bottom}]}><View style={s.form}>
       <View style={s.formHeader}><Text style={s.sectionTitle}>{editingId?'Editar movimiento':'Nuevo movimiento'}</Text><TouchableOpacity onPress={()=>setForm(false)}><Text style={s.close}>✕</Text></TouchableOpacity></View>
       <View style={s.toggleRow}>
         <TouchableOpacity style={[s.toggle,kind==='expense'&&s.expenseActive]} onPress={()=>setKind('expense')}><Text style={s.toggleText}>Gasto</Text></TouchableOpacity>
@@ -380,7 +384,7 @@ export default function App() {
     </View></View>}
 
 
-    {saleForm&&<View style={s.overlay}><View style={s.form}>
+    {saleForm&&<View style={[s.overlay,{top:insets.top,bottom:insets.bottom}]}><View style={s.form}>
       <View style={s.formHeader}><Text style={s.sectionTitle}>Registrar venta</Text><TouchableOpacity onPress={()=>setSaleForm(false)}><Text style={s.close}>✕</Text></TouchableOpacity></View>
       <Text style={s.fieldLabel}>Negocio</Text><Text style={s.input}>{businesses.find(b=>b.id===saleBusinessId)?.name||'Negocio'}</Text>
       <Text style={s.fieldLabel}>Producto</Text>
@@ -394,7 +398,7 @@ export default function App() {
       <TouchableOpacity style={s.saveButton} onPress={saveSale}><Text style={s.saveText}>Confirmar venta y descontar stock</Text></TouchableOpacity>
     </View></View>}
 
-    {purchaseForm&&<View style={s.overlay}><View style={s.form}>
+    {purchaseForm&&<View style={[s.overlay,{top:insets.top,bottom:insets.bottom}]}><View style={s.form}>
       <View style={s.formHeader}><Text style={s.sectionTitle}>Registrar compra de inventario</Text><TouchableOpacity onPress={()=>setPurchaseForm(false)}><Text style={s.close}>✕</Text></TouchableOpacity></View>
       <Text style={s.fieldLabel}>Negocio</Text><Text style={s.input}>{businesses.find(b=>b.id===purchaseBusinessId)?.name||'Negocio'}</Text>
       <Text style={s.fieldLabel}>Producto</Text>
@@ -408,7 +412,7 @@ export default function App() {
       <TouchableOpacity style={s.saveButton} onPress={savePurchase}><Text style={s.saveText}>Confirmar compra y aumentar stock</Text></TouchableOpacity>
     </View></View>}
 
-    {productForm&&<View style={s.overlay}><View style={s.form}>
+    {productForm&&<View style={[s.overlay,{top:insets.top,bottom:insets.bottom}]}><View style={s.form}>
       <View style={s.formHeader}><Text style={s.sectionTitle}>{editingProductId?'Editar producto':'Agregar producto'}</Text><TouchableOpacity onPress={()=>setProductForm(false)}><Text style={s.close}>✕</Text></TouchableOpacity></View>
       <Text style={s.fieldLabel}>Nombre del producto</Text><TextInput value={productName} onChangeText={setProductName} placeholder="Ej. Jeans clásico" style={s.input}/>
       <Text style={s.fieldLabel}>Existencias actuales (docenas)</Text><TextInput value={productStock} onChangeText={setProductStock} keyboardType="number-pad" placeholder="Ej. 10 docenas" style={s.input}/>
@@ -418,15 +422,15 @@ export default function App() {
       <TouchableOpacity style={s.saveButton} onPress={saveProduct}><Text style={s.saveText}>{editingProductId?'Guardar producto':'Agregar al inventario'}</Text></TouchableOpacity>
     </View></View>}
 
-    {businessForm&&<View style={s.overlay}><View style={s.form}>
+    {businessForm&&<View style={[s.overlay,{top:insets.top,bottom:insets.bottom}]}><View style={s.form}>
       <View style={s.formHeader}><Text style={s.sectionTitle}>Agregar negocio</Text><TouchableOpacity onPress={()=>setBusinessForm(false)}><Text style={s.close}>✕</Text></TouchableOpacity></View>
       <Text style={s.fieldLabel}>Nombre del negocio</Text><TextInput value={businessName} onChangeText={setBusinessName} placeholder="Ej. Tienda, Boutique, Restaurante" style={s.input} autoFocus/>
       <TouchableOpacity style={s.saveButton} onPress={saveBusiness}><Text style={s.saveText}>Guardar negocio</Text></TouchableOpacity>
     </View></View>}
 
-    <TouchableOpacity style={s.fab} onPress={openNew}><Text style={s.fabText}>＋</Text></TouchableOpacity>
-    <View style={s.nav}>{(['Inicio','Movimientos','Explorar','Más'] as Tab[]).map((name,index)=><TouchableOpacity key={name} style={s.navItem} onPress={()=>{setTab(name);setActiveModule(null);}}><Text style={[s.navIcon,{color:tab===name?C.violet:C.muted}]}>{['⌂','⇄','▦','•••'][index]}</Text><Text style={[s.navText,{color:tab===name?C.violet:C.muted,fontWeight:tab===name?'900':'600'}]}>{name}</Text></TouchableOpacity>)}</View>
-  </SafeAreaView>;
+    <TouchableOpacity style={[s.fab,{bottom:74+insets.bottom}]} onPress={openNew}><Text style={s.fabText}>＋</Text></TouchableOpacity>
+    <View style={[s.nav,{paddingBottom:Math.max(insets.bottom,16)}]}>{(['Inicio','Movimientos','Explorar','Más'] as Tab[]).map((name,index)=><TouchableOpacity key={name} style={s.navItem} onPress={()=>{setTab(name);setActiveModule(null);}}><Text style={[s.navIcon,{color:tab===name?C.violet:C.muted}]}>{['⌂','⇄','▦','•••'][index]}</Text><Text style={[s.navText,{color:tab===name?C.violet:C.muted,fontWeight:tab===name?'900':'600'}]}>{name}</Text></TouchableOpacity>)}</View>
+  </View>;
 }
 
 const s=StyleSheet.create({
