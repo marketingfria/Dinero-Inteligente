@@ -124,3 +124,12 @@ Abrir el repositorio y leer primero este archivo, README.md, docs/PLAN_DE_DESARR
 - Se actualizó `.github/workflows/android-apk.yml` para usar caché de dependencias Gradle con `gradle/actions/setup-gradle@v4`, limitar workers a 2 y reintentar hasta 5 veces con pausas progresivas de 20, 40, 60 y 80 segundos.
 - Se añadió `docs/CONTINUIDAD.md` a los paths que disparan el workflow Android, para que esta actualización genere una nueva compilación de verificación.
 - Pendiente: comprobar el nuevo run, revisar que `assembleRelease` finalice y confirmar que el artefacto `dinero-inteligente-android` se haya subido antes de informar que el APK está disponible.
+
+
+## Gestión independiente de saldo por negocio (2026-12-04)
+- Se añadió una pantalla de administración para cada negocio, accesible desde su tarjeta en Inicio y desde el módulo Negocios.
+- Cada pantalla muestra el saldo propio del negocio, ingresos, gastos, caja del día e historial filtrado exclusivamente por su `businessId`.
+- Incluye acciones para registrar ingresos y gastos directamente vinculados al negocio. Tras guardar, la app vuelve a la pantalla de administración de ese mismo negocio.
+- Las ventas y compras de inventario también regresan a la ficha financiera del negocio y continúan actualizando su saldo, historial y existencias.
+- Se conservan las tarjetas de Inicio para Personal, cada negocio y Ahorros; el consolidado sigue siendo informativo y no mezcla los registros.
+- Se mantiene el acceso existente a productos e inventario desde el listado de Negocios. Pendiente: verificar TypeScript y probar en Android los flujos de alta/edición/borrado y la separación de saldos.
