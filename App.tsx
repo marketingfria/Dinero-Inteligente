@@ -117,8 +117,9 @@ export default function App() {
   const saveProduct = () => {
     const name=productName.trim(); const stock=Number(productStock); const minStock=Number(productMinStock||'0'); const cost=Number(productCost||'0');
     if (!productBusinessId || !name || !Number.isSafeInteger(stock) || stock<0 || !Number.isSafeInteger(minStock) || minStock<0 || !Number.isSafeInteger(cost) || cost<0) { Alert.alert('Datos inválidos','Completa el nombre y usa cantidades y costos enteros iguales o mayores que cero.'); return; }
+    const businessId=productBusinessId;
     if (editingProductId) setProducts(items=>items.map(p=>p.id===editingProductId?{...p,name,stock,minStock,cost}:p));
-    else setProducts(items=>[{id:Date.now().toString(),businessId:productBusinessId,name,stock,minStock,cost,createdAt:new Date().toLocaleDateString('es-CO')},...items]);
+    else setProducts(items=>[{id:Date.now().toString(),businessId,name,stock,minStock,cost,createdAt:new Date().toLocaleDateString('es-CO')},...items]);
     setProductForm(false); setEditingProductId(null); setProductName('');
   };
   const removeProduct = (product:Product) => Alert.alert('Eliminar producto','¿Quieres eliminar '+product.name+' del inventario?', [{text:'Cancelar',style:'cancel'},{text:'Eliminar',style:'destructive',onPress:()=>setProducts(items=>items.filter(p=>p.id!==product.id))}]);
@@ -129,9 +130,9 @@ export default function App() {
     setBusinesses(items=>[{id:Date.now().toString(),name,createdAt:new Date().toLocaleDateString('es-CO')},...items]);
     setBusinessName(''); setBusinessForm(false);
   };
-  const removeBusiness = (business:Business) => Alert.alert('Eliminar negocio','Se quitará el negocio. Sus movimientos se conservarán y pasarán a movimientos generales.',[
+  const removeBusiness = (business:Business) => Alert.alert('Eliminar negocio','Se quitará el negocio. Sus movimientos pasarán a movimientos generales y sus productos se eliminarán del inventario.',[
     {text:'Cancelar',style:'cancel'},
-    {text:'Eliminar',style:'destructive',onPress:()=>{setBusinesses(items=>items.filter(b=>b.id!==business.id));setMovements(items=>items.map(m=>m.businessId===business.id?{...m,businessId:null}:m));}}
+    {text:'Eliminar',style:'destructive',onPress:()=>{setBusinesses(items=>items.filter(b=>b.id!==business.id));setMovements(items=>items.map(m=>m.businessId===business.id?{...m,businessId:null}:m));setProducts(items=>items.filter(p=>p.businessId!==business.id));}}
   ]);
   const removeMovement = (item:Movement) => Alert.alert('Eliminar movimiento', '¿Quieres eliminar "'+item.title+'"? Esta acción no se puede deshacer.',[
     {text:'Cancelar',style:'cancel'},
