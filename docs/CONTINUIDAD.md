@@ -158,3 +158,14 @@ Abrir el repositorio y leer primero este archivo, README.md, docs/PLAN_DE_DESARR
 - El cierre no crea ingresos ni gastos, no modifica el saldo del negocio y no afecta Personal, Ahorros ni otros negocios.
 - Un negocio con cierres guardados no se puede eliminar para preservar su historial.
 - Pendiente: pruebas manuales en Android y decidir más adelante si se requiere reapertura/corrección auditada de cierres.
+
+
+## Calendario Financiero Mensual (2026-12-04)
+- Se incorporó **Calendario Financiero** como módulo funcional dentro de Explorar. La vista principal es mensual, con navegación entre meses, selección de día y marcadores visuales para gastos, ingresos y compromisos pagados.
+- Los compromisos se guardan localmente en AsyncStorage con la clave `di_planned_entries`. Cada registro conserva concepto, importe COP entero, fecha `YYYY-MM-DD`, tipo (ingreso/gasto), ámbito (Personal, Negocio o Ahorros), estado pendiente/pagado y referencia al movimiento generado.
+- El resumen del mes muestra ingresos previstos, gastos previstos y cantidad de compromisos pendientes. Al seleccionar un día se consulta su agenda y se pueden programar nuevos compromisos.
+- Programar un compromiso no crea movimientos ni modifica saldos. Al marcarlo como pagado se crea un movimiento real con la fecha programada y se actualiza exclusivamente Personal o el negocio seleccionado.
+- Los aportes programados a Ahorros se manejan como gasto de Personal y depósito vinculado en Ahorros; se valida que el importe no supere el saldo Personal disponible.
+- Los compromisos vencidos se identifican visualmente dentro de la app. La primera iteración utiliza avisos internos; notificaciones push/locales, recurrencias automáticas y edición de compromisos quedan para fases posteriores.
+- Los compromisos pagados conservan su vínculo con el movimiento real. Si ese movimiento se elimina desde Movimientos, el compromiso vuelve a estado pendiente para evitar una marca de pago falsa.
+- Pendiente: ejecutar validación TypeScript/Android Actions y pruebas manuales en el teléfono, especialmente calendario, persistencia, pagos por ámbito y sincronización con Ahorros.
