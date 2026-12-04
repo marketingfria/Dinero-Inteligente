@@ -139,10 +139,17 @@ export default function App() {
     setBusinesses(items=>[{id:Date.now().toString(),name,createdAt:new Date().toLocaleDateString('es-CO')},...items]);
     setBusinessName(''); setBusinessForm(false);
   };
-  const removeBusiness = (business:Business) => Alert.alert('Eliminar negocio','Se quitará el negocio. Sus movimientos pasarán a movimientos generales y sus productos se eliminarán del inventario.',[
-    {text:'Cancelar',style:'cancel'},
-    {text:'Eliminar',style:'destructive',onPress:()=>{setBusinesses(items=>items.filter(b=>b.id!==business.id));setMovements(items=>items.map(m=>m.businessId===business.id?{...m,businessId:null}:m));setProducts(items=>items.filter(p=>p.businessId!==business.id));}}
-  ]);
+  const removeBusiness = (business:Business) => {
+    const linkedMovements=movements.filter(m=>m.businessId===business.id);
+    if (linkedMovements.length>0) {
+      Alert.alert('Negocio con movimientos','No se puede eliminar este negocio mientras tenga movimientos asociados. Reasigna o elimina esos movimientos primero para evitar que su saldo se mezcle con Personal.');
+      return;
+    }
+    Alert.alert('Eliminar negocio','Se eliminará el negocio y sus productos del inventario. No hay movimientos asociados.',[
+      {text:'Cancelar',style:'cancel'},
+      {text:'Eliminar',style:'destructive',onPress:()=>{setBusinesses(items=>items.filter(b=>b.id!==business.id));setProducts(items=>items.filter(p=>p.businessId!==business.id));}}
+    ]);
+  };
   const removeMovement = (item:Movement) => Alert.alert('Eliminar movimiento', '¿Quieres eliminar "'+item.title+'"? Esta acción no se puede deshacer.',[
     {text:'Cancelar',style:'cancel'},
     {text:'Eliminar',style:'destructive',onPress:()=>setMovements(items=>items.filter(m=>m.id!==item.id))}
