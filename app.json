@@ -5,11 +5,16 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "icon": "./assets/dinero-inteligente-icon.png",
     "splash": {
       "backgroundColor": "#F4F2ED"
     },
     "android": {
-      "package": "com.dinerointeligente.app"
+      "package": "com.dinerointeligente.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/dinero-inteligente-icon.png",
+        "backgroundColor": "#202438"
+      }
     },
     "ios": {
       "bundleIdentifier": "com.dinerointeligente.app"

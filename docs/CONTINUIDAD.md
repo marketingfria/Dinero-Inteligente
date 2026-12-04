@@ -135,3 +135,10 @@ Abrir el repositorio y leer primero este archivo, README.md, docs/PLAN_DE_DESARR
 - Se mantiene el acceso existente a productos e inventario desde el listado de Negocios. Pendiente: verificar TypeScript y probar en Android los flujos de alta/edición/borrado y la separación de saldos.
 
 - Navegación: al cambiar de sección o volver a entrar al módulo Negocios, se limpia la ficha seleccionada para que el usuario llegue al listado y elija el negocio que desea administrar.
+
+
+## Identidad visual e icono de la aplicación (2026-12-04)
+- Se generó un PNG de 256 × 256 px a partir del logo vectorial aprobado, optimizado para el paquete Android.
+- `app.json` configura ese recurso como icono general de Expo y como imagen de primer plano del icono adaptativo Android, con fondo azul tinta `#202438`.
+- El SVG maestro se conserva en `assets/dinero-inteligente-logo.svg`; el PNG de instalación está en `assets/dinero-inteligente-icon.png`.
+- El icono nuevo se incorpora en la siguiente compilación nativa. Una instalación ya existente no cambia automáticamente su icono hasta instalar el APK recompilado.
