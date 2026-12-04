@@ -3,9 +3,10 @@ import { Alert, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, Touchable
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 
-type Movement = { id: string; title: string; category: string; amount: number; kind: 'income' | 'expense'; date: string; businessId?: string | null };
+type SaleItem = { productId: string; productName: string; quantityDozens: number; unitPricePerDozen: number };
+type Movement = { id: string; title: string; category: string; amount: number; kind: 'income' | 'expense'; date: string; businessId?: string | null; saleItems?: SaleItem[] };
 type Business = { id: string; name: string; createdAt: string };
-type Product = { id: string; businessId: string; name: string; stock: number; minStock: number; cost: number; createdAt: string };
+type Product = { id: string; businessId: string; name: string; stock: number; minStock: number; cost: number; salePrice?: number; createdAt: string };
 type Tab = 'Inicio' | 'Movimientos' | 'Explorar' | 'Más';
 type ModuleName = 'Negocios' | 'Presupuestos y metas' | 'Estadísticas' | 'Deudas' | 'Informes' | 'Asistente' | 'Usuarios y permisos';
 type Filter = 'Todos' | 'Ingresos' | 'Gastos';
@@ -38,6 +39,12 @@ export default function App() {
   const [productStock,setProductStock] = useState('');
   const [productMinStock,setProductMinStock] = useState('');
   const [productCost,setProductCost] = useState('');
+  const [productSalePrice,setProductSalePrice] = useState('');
+  const [saleForm,setSaleForm] = useState(false);
+  const [saleBusinessId,setSaleBusinessId] = useState<string|null>(null);
+  const [saleProductId,setSaleProductId] = useState<string|null>(null);
+  const [saleQuantity,setSaleQuantity] = useState('1');
+  const [saleUnitPrice,setSaleUnitPrice] = useState('');
   const [selectedBusinessId,setSelectedBusinessId] = useState<string|null>(null);
   const [movements,setMovements] = useState<Movement[]>([]);
   const [loaded,setLoaded] = useState(false);
@@ -95,16 +102,49 @@ export default function App() {
     setEditingId(null); setTitle(''); setAmount(''); setCategory('General'); setKind('expense'); setSelectedBusinessId(null); setForm(true);
   };
   const openEdit = (item:Movement) => {
+    if (item.saleItems?.length) {
+      Alert.alert('Venta de inventario','Para mantener el inventario correcto, esta venta no se edita como un movimiento común. Si necesitas corregirla, bórrala para devolver las docenas al stock y registra la venta nuevamente.');
+      return;
+    }
     setEditingId(item.id); setTitle(item.title); setAmount(String(item.amount)); setCategory(item.category); setKind(item.kind); setSelectedBusinessId(item.businessId||null); setForm(true);
   };
   const openBusinessMovement = (business:Business, movementKind:'income'|'expense') => {
     setEditingId(null);
-    setTitle(movementKind==='income'?'Venta':'Compra');
+    setTitle('Compra');
     setAmount('');
-    setCategory(movementKind==='income'?'Ventas':'Compras');
+    setCategory('Compras');
     setKind(movementKind);
     setSelectedBusinessId(business.id);
     setForm(true);
+  };
+  const openSaleForm = (business:Business) => {
+    const available=products.filter(p=>p.businessId===business.id&&p.stock>0);
+    setSaleBusinessId(business.id);
+    setSaleProductId(available[0]?.id||null);
+    setSaleQuantity('1');
+    setSaleUnitPrice(available[0]?.salePrice?String(available[0].salePrice):'');
+    setSaleForm(true);
+  };
+  const saveSale = () => {
+    const product=products.find(p=>p.id===saleProductId&&p.businessId===saleBusinessId);
+    const quantity=Number(saleQuantity);
+    const unitPrice=Number(saleUnitPrice.replace(/[^0-9]/g,''));
+    if (!product) { Alert.alert('Selecciona un producto','Este negocio no tiene un producto disponible para vender. Registra uno en el inventario.'); return; }
+    if (!Number.isSafeInteger(quantity)||quantity<=0) { Alert.alert('Cantidad inválida','La cantidad debe ser un número entero de docenas mayor que cero.'); return; }
+    if (quantity>product.stock) { Alert.alert('Stock insuficiente','Solo tienes '+product.stock+' docenas de '+product.name+'.'); return; }
+    if (!Number.isSafeInteger(unitPrice)||unitPrice<=0) { Alert.alert('Precio pendiente','Indica un precio de venta por docena mayor que cero en pesos colombianos.'); return; }
+    const total=quantity*unitPrice;
+    if (!Number.isSafeInteger(total)) { Alert.alert('Importe demasiado alto','Revisa la cantidad y el precio de la venta.'); return; }
+    const sale:Movement={
+      id:Date.now().toString(),title:'Venta: '+product.name+' ('+quantity+' docenas)',category:'Ventas',
+      amount:total,kind:'income',date:new Date().toLocaleDateString('es-CO'),businessId:saleBusinessId,
+      saleItems:[{productId:product.id,productName:product.name,quantityDozens:quantity,unitPricePerDozen:unitPrice}]
+    };
+    setProducts(items=>items.map(p=>p.id===product.id?{...p,stock:p.stock-quantity}:p));
+    setMovements(items=>[sale,...items]);
+    setSaleForm(false); setSaleProductId(null); setSaleQuantity('1'); setSaleUnitPrice('');
+    setTab('Movimientos');
+    if (product.stock-quantity<=product.minStock) Alert.alert('Atención: stock bajo', 'Quedan '+(product.stock-quantity)+' docenas de '+product.name+'.');
   };
   const saveMovement = () => {
     const value = Number(amount.replace(/[^0-9]/g,''));
@@ -121,17 +161,23 @@ export default function App() {
     setTab('Movimientos');
   };
   const openProductForm = (business:Business, product?:Product) => {
-    setProductBusinessId(business.id); setEditingProductId(product?.id||null); setProductName(product?.name||''); setProductStock(product?String(product.stock):''); setProductMinStock(product?String(product.minStock):''); setProductCost(product?String(product.cost):''); setProductForm(true);
+    setProductBusinessId(business.id); setEditingProductId(product?.id||null); setProductName(product?.name||''); setProductStock(product?String(product.stock):''); setProductMinStock(product?String(product.minStock):''); setProductCost(product?String(product.cost):''); setProductSalePrice(product?.salePrice?String(product.salePrice):''); setProductForm(true);
   };
   const saveProduct = () => {
-    const name=productName.trim(); const stock=Number(productStock); const minStock=Number(productMinStock||'0'); const cost=Number(productCost||'0');
-    if (!productBusinessId || !name || !Number.isSafeInteger(stock) || stock<0 || !Number.isSafeInteger(minStock) || minStock<0 || !Number.isSafeInteger(cost) || cost<0) { Alert.alert('Datos inválidos','Completa el nombre y usa cantidades y costos enteros iguales o mayores que cero.'); return; }
+    const name=productName.trim(); const stock=Number(productStock); const minStock=Number(productMinStock||'0'); const cost=Number(productCost||'0'); const salePrice=Number(productSalePrice||'0');
+    if (!productBusinessId || !name || !Number.isSafeInteger(stock) || stock<0 || !Number.isSafeInteger(minStock) || minStock<0 || !Number.isSafeInteger(cost) || cost<0 || !Number.isSafeInteger(salePrice) || salePrice<0) { Alert.alert('Datos inválidos','Completa el nombre y usa cantidades y valores enteros iguales o mayores que cero.'); return; }
     const businessId=productBusinessId;
-    if (editingProductId) setProducts(items=>items.map(p=>p.id===editingProductId?{...p,name,stock,minStock,cost}:p));
-    else setProducts(items=>[{id:Date.now().toString(),businessId,name,stock,minStock,cost,createdAt:new Date().toLocaleDateString('es-CO')},...items]);
+    if (editingProductId) setProducts(items=>items.map(p=>p.id===editingProductId?{...p,name,stock,minStock,cost,salePrice}:p));
+    else setProducts(items=>[{id:Date.now().toString(),businessId,name,stock,minStock,cost,salePrice,createdAt:new Date().toLocaleDateString('es-CO')},...items]);
     setProductForm(false); setEditingProductId(null); setProductName('');
   };
-  const removeProduct = (product:Product) => Alert.alert('Eliminar producto','¿Quieres eliminar '+product.name+' del inventario?', [{text:'Cancelar',style:'cancel'},{text:'Eliminar',style:'destructive',onPress:()=>setProducts(items=>items.filter(p=>p.id!==product.id))}]);
+  const removeProduct = (product:Product) => {
+    if (movements.some(m=>m.saleItems?.some(item=>item.productId===product.id))) {
+      Alert.alert('Producto con ventas','No se puede eliminar porque tiene ventas registradas. Conservamos el producto para mantener el historial y permitir devoluciones correctas de stock.');
+      return;
+    }
+    Alert.alert('Eliminar producto','¿Quieres eliminar '+product.name+' del inventario?', [{text:'Cancelar',style:'cancel'},{text:'Eliminar',style:'destructive',onPress:()=>setProducts(items=>items.filter(p=>p.id!==product.id))}]);
+  };
   const saveBusiness = () => {
     const name = businessName.trim();
     if (!name) { Alert.alert('Falta el nombre','Escribe el nombre del negocio.'); return; }
@@ -150,9 +196,17 @@ export default function App() {
       {text:'Eliminar',style:'destructive',onPress:()=>{setBusinesses(items=>items.filter(b=>b.id!==business.id));setProducts(items=>items.filter(p=>p.businessId!==business.id));}}
     ]);
   };
-  const removeMovement = (item:Movement) => Alert.alert('Eliminar movimiento', '¿Quieres eliminar "'+item.title+'"? Esta acción no se puede deshacer.',[
+  const removeMovement = (item:Movement) => Alert.alert('Eliminar movimiento', item.saleItems?.length?'¿Quieres eliminar esta venta? Las docenas vendidas volverán al inventario.':'¿Quieres eliminar "'+item.title+'"? Esta acción no se puede deshacer.',[
     {text:'Cancelar',style:'cancel'},
-    {text:'Eliminar',style:'destructive',onPress:()=>setMovements(items=>items.filter(m=>m.id!==item.id))}
+    {text:'Eliminar',style:'destructive',onPress:()=>{
+      if (item.saleItems?.length) {
+        setProducts(items=>items.map(p=>{
+          const returned=item.saleItems!.filter(saleItem=>saleItem.productId===p.id).reduce((sum,saleItem)=>sum+saleItem.quantityDozens,0);
+          return returned?{...p,stock:p.stock+returned}:p;
+        }));
+      }
+      setMovements(items=>items.filter(m=>m.id!==item.id));
+    }}
   ]);
 
   const MovementRow = ({item}:{item:Movement}) => (
@@ -233,10 +287,10 @@ export default function App() {
             </View>
             <View style={s.inventoryBox}>
               <View style={s.inventoryHeader}><Text style={s.dailyTitle}>INVENTARIO</Text><TouchableOpacity onPress={()=>openProductForm(b)}><Text style={s.link}>＋ Producto</Text></TouchableOpacity></View>
-              {products.filter(p=>p.businessId===b.id).length===0 ? <Text style={s.inventoryEmpty}>Todavía no hay productos registrados.</Text> : products.filter(p=>p.businessId===b.id).map(p=><View key={p.id} style={s.productRow}><View style={{flex:1}}><Text style={s.productName}>{p.name}</Text><Text style={s.muted}>Stock: {p.stock} docenas · Mínimo: {p.minStock} docenas · Costo/docena: {money(p.cost)}</Text></View><View style={{alignItems:'flex-end',gap:5}}>{p.stock<=p.minStock&&<Text style={s.lowStock}>Stock bajo</Text>}<View style={s.rowActions}><TouchableOpacity onPress={()=>openProductForm(b,p)}><Text style={s.actionText}>Editar</Text></TouchableOpacity><TouchableOpacity onPress={()=>removeProduct(p)}><Text style={[s.actionText,{color:C.coral}]}>Borrar</Text></TouchableOpacity></View></View></View>)}
+              {products.filter(p=>p.businessId===b.id).length===0 ? <Text style={s.inventoryEmpty}>Todavía no hay productos registrados.</Text> : products.filter(p=>p.businessId===b.id).map(p=><View key={p.id} style={s.productRow}><View style={{flex:1}}><Text style={s.productName}>{p.name}</Text><Text style={s.muted}>Stock: {p.stock} docenas · Mínimo: {p.minStock} docenas · Costo/docena: {money(p.cost)} · Venta/docena: {p.salePrice?money(p.salePrice):'Sin definir'}</Text></View><View style={{alignItems:'flex-end',gap:5}}>{p.stock<=p.minStock&&<Text style={s.lowStock}>Stock bajo</Text>}<View style={s.rowActions}><TouchableOpacity onPress={()=>openProductForm(b,p)}><Text style={s.actionText}>Editar</Text></TouchableOpacity><TouchableOpacity onPress={()=>removeProduct(p)}><Text style={[s.actionText,{color:C.coral}]}>Borrar</Text></TouchableOpacity></View></View></View>)}
             </View>
             <View style={s.businessActions}>
-              <TouchableOpacity style={s.saleButton} onPress={()=>openBusinessMovement(b,'income')}><Text style={s.quickActionText}>＋ Venta</Text></TouchableOpacity>
+              <TouchableOpacity style={s.saleButton} onPress={()=>openSaleForm(b)}><Text style={s.quickActionText}>＋ Venta</Text></TouchableOpacity>
               <TouchableOpacity style={s.purchaseButton} onPress={()=>openBusinessMovement(b,'expense')}><Text style={s.quickActionText}>− Compra</Text></TouchableOpacity>
             </View>
           </View>;
@@ -282,12 +336,28 @@ export default function App() {
       <TouchableOpacity style={s.saveButton} onPress={saveMovement}><Text style={s.saveText}>{editingId?'Guardar cambios':'Guardar movimiento'}</Text></TouchableOpacity>
     </View></View>}
 
+
+    {saleForm&&<View style={s.overlay}><View style={s.form}>
+      <View style={s.formHeader}><Text style={s.sectionTitle}>Registrar venta</Text><TouchableOpacity onPress={()=>setSaleForm(false)}><Text style={s.close}>✕</Text></TouchableOpacity></View>
+      <Text style={s.fieldLabel}>Negocio</Text><Text style={s.input}>{businesses.find(b=>b.id===saleBusinessId)?.name||'Negocio'}</Text>
+      <Text style={s.fieldLabel}>Producto</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
+        {products.filter(p=>p.businessId===saleBusinessId).map(p=><TouchableOpacity key={p.id} onPress={()=>{setSaleProductId(p.id);setSaleUnitPrice(p.salePrice?String(p.salePrice):'');}} style={[s.chip,saleProductId===p.id&&s.chipActive]}><Text style={[s.chipText,saleProductId===p.id&&s.chipTextActive]}>{p.name} · {p.stock} doc.</Text></TouchableOpacity>)}
+      </ScrollView>
+      <Text style={s.fieldLabel}>Cantidad (docenas)</Text><TextInput value={saleQuantity} onChangeText={setSaleQuantity} keyboardType="number-pad" placeholder="Ej. 2" style={s.input}/>
+      <Text style={s.fieldLabel}>Precio de venta por docena (COP)</Text><TextInput value={saleUnitPrice} onChangeText={setSaleUnitPrice} keyboardType="number-pad" placeholder="Define el precio en el producto o aquí" style={s.input}/>
+      <Text style={s.saleTotal}>Total de la venta: {money((Number(saleQuantity)||0)*(Number(saleUnitPrice.replace(/[^0-9]/g,''))||0))}</Text>
+      <Text style={s.muted}>El stock se descontará al confirmar. Cada registro de venta corresponde a un producto.</Text>
+      <TouchableOpacity style={s.saveButton} onPress={saveSale}><Text style={s.saveText}>Confirmar venta y descontar stock</Text></TouchableOpacity>
+    </View></View>}
+
     {productForm&&<View style={s.overlay}><View style={s.form}>
       <View style={s.formHeader}><Text style={s.sectionTitle}>{editingProductId?'Editar producto':'Agregar producto'}</Text><TouchableOpacity onPress={()=>setProductForm(false)}><Text style={s.close}>✕</Text></TouchableOpacity></View>
       <Text style={s.fieldLabel}>Nombre del producto</Text><TextInput value={productName} onChangeText={setProductName} placeholder="Ej. Jeans clásico" style={s.input}/>
       <Text style={s.fieldLabel}>Existencias actuales (docenas)</Text><TextInput value={productStock} onChangeText={setProductStock} keyboardType="number-pad" placeholder="Ej. 10 docenas" style={s.input}/>
       <Text style={s.fieldLabel}>Alerta cuando queden (docenas)</Text><TextInput value={productMinStock} onChangeText={setProductMinStock} keyboardType="number-pad" placeholder="Ej. 2 docenas" style={s.input}/>
       <Text style={s.fieldLabel}>Costo por docena (COP)</Text><TextInput value={productCost} onChangeText={setProductCost} keyboardType="number-pad" placeholder="Ej. 240000" style={s.input}/>
+      <Text style={s.fieldLabel}>Precio de venta por docena (COP)</Text><TextInput value={productSalePrice} onChangeText={setProductSalePrice} keyboardType="number-pad" placeholder="Ej. 320000" style={s.input}/>
       <TouchableOpacity style={s.saveButton} onPress={saveProduct}><Text style={s.saveText}>{editingProductId?'Guardar producto':'Agregar al inventario'}</Text></TouchableOpacity>
     </View></View>}
 
@@ -306,7 +376,7 @@ const s=StyleSheet.create({
  safe:{flex:1,backgroundColor:C.bg},header:{paddingHorizontal:22,paddingTop:14,paddingBottom:16,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},eyebrow:{fontSize:10,letterSpacing:1.6,fontWeight:'900',color:C.violet},heading:{fontSize:27,fontWeight:'900',color:C.ink,marginTop:3},avatar:{width:42,height:42,borderRadius:15,backgroundColor:C.lime,alignItems:'center',justifyContent:'center'},content:{paddingHorizontal:20,paddingBottom:115},
  balanceCard:{backgroundColor:C.ink,borderRadius:25,padding:22,marginTop:6},cardLabel:{fontSize:10,letterSpacing:1.2,color:'#C7C8D1',fontWeight:'800'},balance:{fontSize:34,fontWeight:'900',color:'#FFFFFF',marginTop:12},balanceFooter:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:17},balanceCaption:{color:'#C7C8D1',fontSize:12},status:{color:C.lime,fontSize:10,fontWeight:'800'},metrics:{flexDirection:'row',gap:12,marginTop:14},metric:{flex:1,backgroundColor:C.white,borderRadius:18,padding:15},metricLabel:{color:C.muted,fontSize:12,fontWeight:'700'},metricValue:{fontSize:17,fontWeight:'900',marginTop:9},
  backLink:{color:C.violet,fontWeight:'800',fontSize:12,marginTop:8},intro:{color:C.muted,fontSize:13,lineHeight:20,marginTop:2,marginBottom:8},moduleGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:10},moduleCard:{width:'48%',backgroundColor:C.white,borderRadius:18,padding:14,minHeight:165},moduleIcon:{width:48,height:48,borderRadius:15,backgroundColor:'#F0EDFF',alignItems:'center',justifyContent:'center',marginBottom:12},moduleTitle:{fontSize:13,fontWeight:'900',color:C.ink},moduleDescription:{fontSize:11,color:C.muted,lineHeight:16,marginTop:5},moduleArrow:{fontSize:11,color:C.violet,fontWeight:'900',marginTop:12},detailCard:{backgroundColor:C.white,borderRadius:22,padding:22,alignItems:'center',marginBottom:20},pendingPill:{backgroundColor:'#F0EDFF',borderRadius:20,paddingHorizontal:12,paddingVertical:8,marginTop:18},pendingText:{color:C.violet,fontSize:9,fontWeight:'900',letterSpacing:1},featureRow:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:14,padding:14,marginTop:9,gap:10},featureIcon:{fontSize:18,color:'#719C24',fontWeight:'900'},featureText:{flex:1,fontSize:12,color:C.ink,lineHeight:18},settingRow:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:15,padding:15,marginTop:10,gap:12},settingValue:{fontSize:12,color:C.violet,fontWeight:'900'},
- scopeCard:{backgroundColor:C.white,borderRadius:17,padding:15,marginTop:9},scopeTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:10},scopeTitle:{fontSize:13,fontWeight:'900',color:C.ink,flex:1},scopeBalance:{fontSize:16,fontWeight:'900',color:C.ink},businessCard:{backgroundColor:C.white,borderRadius:18,padding:16,marginTop:12},inventoryBox:{backgroundColor:'#F8F7F3',borderRadius:13,padding:12,marginTop:13},inventoryHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},inventoryEmpty:{fontSize:11,color:C.muted,marginTop:10},productRow:{flexDirection:'row',alignItems:'center',paddingVertical:10,borderBottomWidth:1,borderBottomColor:C.line},productName:{fontSize:12,fontWeight:'900',color:C.ink},lowStock:{fontSize:9,color:'#C34D43',fontWeight:'900',backgroundColor:'#FFE8E5',paddingHorizontal:7,paddingVertical:4,borderRadius:8},businessCardTop:{flexDirection:'row',alignItems:'center',gap:10},businessEmoji:{width:44,height:44,borderRadius:14,backgroundColor:'#F0EDFF',alignItems:'center',justifyContent:'center'},businessBalance:{fontSize:24,fontWeight:'900',color:C.ink,marginTop:15},businessTotals:{flexDirection:'row',justifyContent:'space-between',marginTop:9},businessIncome:{fontSize:11,color:'#719C24',fontWeight:'800'},businessExpense:{fontSize:11,color:C.coral,fontWeight:'800'},dailyBox:{backgroundColor:'#F4F2ED',borderRadius:13,padding:12,marginTop:14},dailyTitle:{fontSize:9,color:C.muted,fontWeight:'900',letterSpacing:1},dailyNet:{fontSize:11,color:C.ink,fontWeight:'800',marginTop:9},businessActions:{flexDirection:'row',gap:9,marginTop:12},saleButton:{flex:1,backgroundColor:'#EAF4D7',borderRadius:12,padding:12,alignItems:'center'},purchaseButton:{flex:1,backgroundColor:'#FFE8E5',borderRadius:12,padding:12,alignItems:'center'},quickActionText:{fontSize:12,color:C.ink,fontWeight:'900'},
+ scopeCard:{backgroundColor:C.white,borderRadius:17,padding:15,marginTop:9},scopeTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:10},scopeTitle:{fontSize:13,fontWeight:'900',color:C.ink,flex:1},scopeBalance:{fontSize:16,fontWeight:'900',color:C.ink},businessCard:{backgroundColor:C.white,borderRadius:18,padding:16,marginTop:12},inventoryBox:{backgroundColor:'#F8F7F3',borderRadius:13,padding:12,marginTop:13},inventoryHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},inventoryEmpty:{fontSize:11,color:C.muted,marginTop:10},productRow:{flexDirection:'row',alignItems:'center',paddingVertical:10,borderBottomWidth:1,borderBottomColor:C.line},productName:{fontSize:12,fontWeight:'900',color:C.ink},lowStock:{fontSize:9,color:'#C34D43',fontWeight:'900',backgroundColor:'#FFE8E5',paddingHorizontal:7,paddingVertical:4,borderRadius:8},businessCardTop:{flexDirection:'row',alignItems:'center',gap:10},businessEmoji:{width:44,height:44,borderRadius:14,backgroundColor:'#F0EDFF',alignItems:'center',justifyContent:'center'},businessBalance:{fontSize:24,fontWeight:'900',color:C.ink,marginTop:15},businessTotals:{flexDirection:'row',justifyContent:'space-between',marginTop:9},saleTotal:{fontSize:18,fontWeight:'900',color:C.ink,marginTop:14},businessIncome:{fontSize:11,color:'#719C24',fontWeight:'800'},businessExpense:{fontSize:11,color:C.coral,fontWeight:'800'},dailyBox:{backgroundColor:'#F4F2ED',borderRadius:13,padding:12,marginTop:14},dailyTitle:{fontSize:9,color:C.muted,fontWeight:'900',letterSpacing:1},dailyNet:{fontSize:11,color:C.ink,fontWeight:'800',marginTop:9},businessActions:{flexDirection:'row',gap:9,marginTop:12},saleButton:{flex:1,backgroundColor:'#EAF4D7',borderRadius:12,padding:12,alignItems:'center'},purchaseButton:{flex:1,backgroundColor:'#FFE8E5',borderRadius:12,padding:12,alignItems:'center'},quickActionText:{fontSize:12,color:C.ink,fontWeight:'900'},
  sectionHead:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:26,marginBottom:8},sectionTitle:{fontSize:17,fontWeight:'900',color:C.ink},link:{color:C.violet,fontWeight:'800',fontSize:12},movement:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:17,padding:12,marginTop:9,gap:10},movementIcon:{width:42,height:42,borderRadius:14,alignItems:'center',justifyContent:'center'},movementTitle:{fontSize:13,fontWeight:'800',color:C.ink},muted:{fontSize:11,color:C.muted,marginTop:4},movementAmount:{fontSize:11,fontWeight:'900',textAlign:'right'},amountActions:{alignItems:'flex-end',gap:7},rowActions:{flexDirection:'row',gap:12},actionText:{fontSize:10,color:C.violet,fontWeight:'900'},
  empty:{alignItems:'center',paddingTop:55,paddingHorizontal:25},centerMuted:{textAlign:'center',color:C.muted,lineHeight:21,marginTop:10},note:{fontSize:11,color:C.violet,fontWeight:'700',marginTop:16},search:{backgroundColor:C.white,borderRadius:13,paddingHorizontal:14,paddingVertical:12,fontSize:13,color:C.ink,marginTop:3},chips:{gap:8,paddingVertical:12},chip:{paddingHorizontal:13,paddingVertical:9,borderRadius:20,backgroundColor:'#E8E6E0'},chipActive:{backgroundColor:C.violet},categoryActive:{backgroundColor:C.ink},chipText:{fontSize:11,color:C.muted,fontWeight:'800'},chipTextActive:{color:C.white},results:{fontSize:11,color:C.muted,fontWeight:'700',marginTop:4},
  nav:{position:'absolute',bottom:0,left:0,right:0,backgroundColor:C.white,borderTopWidth:1,borderColor:C.line,flexDirection:'row',paddingTop:10,paddingBottom:16},navItem:{flex:1,alignItems:'center',gap:3},navIcon:{fontSize:21,fontWeight:'900'},navText:{fontSize:9},fab:{position:'absolute',bottom:74,right:22,width:56,height:56,borderRadius:20,backgroundColor:C.violet,alignItems:'center',justifyContent:'center',elevation:5},fabText:{color:'#FFFFFF',fontSize:31,marginTop:-3},
