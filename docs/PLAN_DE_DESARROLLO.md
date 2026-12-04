@@ -26,6 +26,7 @@
 - [x] Asignación de ingresos y gastos a Personal/General o a un negocio.
 - [x] Inicio muestra el total consolidado y el desglose de saldo, ingresos y gastos por Personal y por negocio.
 - [x] Resumen de ingresos, gastos y resultado por negocio.
+- [x] Tarjeta de saldo individual y pantalla de administración por negocio con ingresos, gastos, caja diaria e historial propio.
 - [x] Acciones rápidas para registrar ventas y compras desde cada negocio.
 - [x] Resumen de caja diaria por negocio (entradas, salidas y neto del día).
 - [ ] Historial y cierre formal de caja diaria.
