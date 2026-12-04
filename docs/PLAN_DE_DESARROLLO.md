@@ -31,7 +31,8 @@
 - [x] Inventario por negocio: productos, existencias y mínimo en docenas, costo y precio de venta por docena.
 - [x] Ventas por producto y docenas: cálculo del importe, validación de stock y descuento automático de existencias.
 - [x] Historial de ventas con instantánea de producto/precio y devolución automática de docenas al borrar una venta.
-- [ ] Compras de inventario con incremento automático de existencias.
+- [x] Compras por producto y docenas: cálculo del costo, registro como gasto del negocio e incremento automático de existencias.
+- [x] Anulación protegida de compras: resta las docenas añadidas solo si el stock disponible lo permite.
 - [ ] Cuentas por cobrar y por pagar.
 
 ## Fase 3 — Planificación y análisis
