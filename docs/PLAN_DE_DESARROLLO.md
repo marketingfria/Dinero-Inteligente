@@ -7,7 +7,8 @@
 - [x] Navegación con iconos y diseño minimalista vibrante.
 - [x] Catálogo visual de módulos: Negocios, Presupuestos y metas, Estadísticas, Deudas, Informes, Asistente y Usuarios y permisos.
 - [x] Sección de configuración con preferencias de moneda, apariencia y privacidad.
-- [x] Sin módulo de cuentas ni transferencias: un único saldo calculado a partir de ingresos menos gastos.
+- [x] Sin módulo de cuentas ni transferencias.
+- [x] Saldos separados para Personal y cada negocio, con saldo total consolidado informativo en Inicio.
 - [x] Primeras funciones de Negocios: crear/eliminar negocios y asociar movimientos.
 - [ ] Completar las funciones internas de cada módulo pendiente.
 
@@ -20,8 +21,9 @@
 - [ ] Categorías personalizables y movimientos recurrentes.
 
 ## Fase 2 — Negocios
-- [x] Registro de negocios independientes, sin cuentas financieras separadas.
+- [x] Registro de negocios con saldos independientes de Personal y de los demás negocios.
 - [x] Asignación de ingresos y gastos a Personal/General o a un negocio.
+- [x] Inicio muestra el total consolidado y el desglose de saldo, ingresos y gastos por Personal y por negocio.
 - [x] Resumen de ingresos, gastos y resultado por negocio.
 - [x] Acciones rápidas para registrar ventas y compras desde cada negocio.
 - [x] Resumen de caja diaria por negocio (entradas, salidas y neto del día).
