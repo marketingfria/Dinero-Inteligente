@@ -94,11 +94,14 @@ function AppContent() {
 
   useEffect(() => {
     if (!loaded || Platform.OS !== 'android') return;
+    const consolidatedBalance = movements.reduce((total, movement) => {
+      return total + (movement.kind === 'income' ? movement.amount : -movement.amount);
+    }, 0);
     requestWidgetUpdate({
       widgetName: 'BalanceWidget',
-      renderWidget: () => <BalanceWidget balanceText={money(income-expenses)} />
+      renderWidget: () => <BalanceWidget balanceText={money(consolidatedBalance)} />
     }).catch(() => {});
-  },[loaded,income,expenses]);
+  },[loaded,movements]);
 
   const income = useMemo(() => movements.filter(m=>m.kind==='income').reduce((s,m)=>s+m.amount,0),[movements]);
   const expenses = useMemo(() => movements.filter(m=>m.kind==='expense').reduce((s,m)=>s+m.amount,0),[movements]);
