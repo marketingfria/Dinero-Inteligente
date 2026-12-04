@@ -50,7 +50,7 @@ Este documento conserva las decisiones y el estado del proyecto para continuar e
 - Cada ficha de negocio calcula sus ingresos, gastos y resultado a partir de sus movimientos asignados.
 - Acciones rápidas Venta y Compra: abren el formulario con tipo, concepto, categoría y negocio preseleccionados.
 - Resumen de caja del día por negocio: calcula entradas, salidas y neto usando los movimientos registrados con la fecha local actual.
-- Inventario local por negocio, persistido en AsyncStorage (`di_products`): crear, editar y eliminar productos; registrar existencias, costo unitario y nivel mínimo; mostrar alerta visual cuando el stock sea igual o inferior al mínimo.
+- Inventario local por negocio, persistido en AsyncStorage (`di_products`): crear, editar y eliminar productos; registrar existencias en docenas, costo por docena y nivel mínimo en docenas; mostrar alerta visual cuando el stock sea igual o inferior al mínimo.
 - Las ventas y compras se guardan como movimientos ordinarios y actualizan el único saldo general.
 - Eliminar un negocio conserva sus movimientos y los devuelve a Personal/General.
 - Los movimientos de todos los ámbitos siguen sumándose al saldo general.
@@ -65,11 +65,11 @@ Este documento conserva las decisiones y el estado del proyecto para continuar e
 
 ## Último avance (2026-12-04)
 - Se incorporó inventario básico por negocio en `App.tsx`.
-- Cada producto tiene nombre, existencias actuales, stock mínimo y costo unitario en COP.
+- Cada producto tiene nombre, existencias actuales expresadas en docenas, stock mínimo expresado en docenas y costo por docena en COP. La unidad comercial definida para esta tienda es la docena (12 jeans).
 - Se puede agregar, editar y eliminar un producto desde la ficha de su negocio.
 - El inventario se guarda localmente con AsyncStorage en `di_products`.
 - La interfaz marca visualmente los productos cuyo stock es igual o inferior al mínimo.
-- Aún no se descuenta inventario automáticamente al registrar una venta; esa integración queda pendiente para evitar modificar existencias sin un detalle de productos vendido.
+- Aún no se descuenta inventario automáticamente al registrar una venta; la siguiente integración debe permitir elegir el producto y la cantidad de docenas vendidas, y descontarlas del stock.
 
 ## Forma de continuar en un chat nuevo
 Abrir el repositorio y leer primero este archivo, README.md, docs/PLAN_DE_DESARROLLO.md y App.tsx. Respetar todas las decisiones obligatorias y continuar desde el estado real de la rama main. No volver a preguntar datos ya definidos. Antes de modificar App.tsx, recuperar su versión actual y su SHA; después de cada cambio, verificar el contenido actualizado. Explicar claramente qué está implementado y qué sigue pendiente.
