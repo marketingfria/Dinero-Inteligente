@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { requestPinWidget, requestWidgetUpdate } from 'react-native-android-widget';
+import { BalanceWidget } from './BalanceWidget';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
@@ -89,6 +91,14 @@ function AppContent() {
   useEffect(() => {
     if (productsLoaded) AsyncStorage.setItem('di_products',JSON.stringify(products)).catch(() => Alert.alert('Aviso','No se pudo guardar el inventario en este dispositivo.'));
   },[products,productsLoaded]);
+
+  useEffect(() => {
+    if (!loaded || Platform.OS !== 'android') return;
+    requestWidgetUpdate({
+      widgetName: 'BalanceWidget',
+      renderWidget: () => <BalanceWidget balanceText={money(income-expenses)} />
+    }).catch(() => {});
+  },[loaded,income,expenses]);
 
   const income = useMemo(() => movements.filter(m=>m.kind==='income').reduce((s,m)=>s+m.amount,0),[movements]);
   const expenses = useMemo(() => movements.filter(m=>m.kind==='expense').reduce((s,m)=>s+m.amount,0),[movements]);
@@ -224,6 +234,19 @@ function AppContent() {
       {text:'Eliminar',style:'destructive',onPress:()=>{setBusinesses(items=>items.filter(b=>b.id!==business.id));setProducts(items=>items.filter(p=>p.businessId!==business.id));}}
     ]);
   };
+  const pinBalanceWidget = async () => {
+    if (Platform.OS !== 'android') {
+      Alert.alert('Disponible en Android','El widget de pantalla de inicio está preparado para la versión Android de Dinero Inteligente.');
+      return;
+    }
+    try {
+      const requested = await requestPinWidget({widgetName:'BalanceWidget'});
+      if (requested) Alert.alert('Solicitud enviada','Confirma la opción de añadir el widget que mostrará Android.');
+      else Alert.alert('Añadir widget manualmente','Mantén pulsado un espacio vacío de la pantalla de inicio, entra en Widgets y busca Dinero Inteligente.');
+    } catch {
+      Alert.alert('No se pudo anclar','Mantén pulsado un espacio vacío de la pantalla de inicio, entra en Widgets y busca Dinero Inteligente.');
+    }
+  };
   const removeMovement = (item:Movement) => {
     if (item.purchaseItems?.length) {
       const insufficient=item.purchaseItems.find(purchaseItem=>{
@@ -282,6 +305,7 @@ function AppContent() {
     <ScrollView contentContainerStyle={[s.content,{paddingBottom:115+insets.bottom}]}>
       {tab==='Inicio' && <>
         <View style={s.balanceCard}><Text style={s.cardLabel}>SALDO TOTAL CONSOLIDADO</Text><Text style={s.balance}>{money(income-expenses)}</Text><View style={s.balanceFooter}><Text style={s.balanceCaption}>Personal + negocios · COP</Text><Text style={s.status}>● Datos locales</Text></View></View>
+        <TouchableOpacity style={s.widgetPinButton} onPress={pinBalanceWidget} activeOpacity={0.85}><Text style={s.widgetPinIcon}>▣</Text><View style={{flex:1}}><Text style={s.widgetPinTitle}>Anclar saldo en inicio</Text><Text style={s.widgetPinSubtitle}>Añade una tarjeta grande a la pantalla principal del teléfono</Text></View><Text style={s.widgetPinArrow}>›</Text></TouchableOpacity>
         <View style={s.metrics}><View style={s.metric}><Text style={s.metricLabel}>Ingresos totales</Text><Text style={[s.metricValue,{color:'#719C24'}]}>{money(income)}</Text></View><View style={s.metric}><Text style={s.metricLabel}>Gastos totales</Text><Text style={[s.metricValue,{color:C.coral}]}>{money(expenses)}</Text></View></View>
         <View style={s.sectionHead}><Text style={s.sectionTitle}>Saldos separados</Text></View>
         <View style={s.scopeCard}><View style={s.scopeTop}><Text style={s.scopeTitle}>👤 Personal</Text><Text style={s.scopeBalance}>{money(personalIncome-personalExpenses)}</Text></View><View style={s.businessTotals}><Text style={s.businessIncome}>Ingresos {money(personalIncome)}</Text><Text style={s.businessExpense}>Gastos {money(personalExpenses)}</Text></View></View>
@@ -435,6 +459,7 @@ function AppContent() {
 
 const s=StyleSheet.create({
  safe:{flex:1,backgroundColor:C.bg},header:{paddingHorizontal:22,paddingTop:14,paddingBottom:16,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},eyebrow:{fontSize:10,letterSpacing:1.6,fontWeight:'900',color:C.violet},heading:{fontSize:27,fontWeight:'900',color:C.ink,marginTop:3},avatar:{width:42,height:42,borderRadius:15,backgroundColor:C.lime,alignItems:'center',justifyContent:'center'},content:{paddingHorizontal:20,paddingBottom:115},
+ widgetPinButton:{backgroundColor:C.white,borderRadius:17,padding:14,marginTop:12,flexDirection:'row',alignItems:'center',gap:12},widgetPinIcon:{width:42,height:42,borderRadius:14,backgroundColor:'#F0EDFF',color:C.violet,textAlign:'center',textAlignVertical:'center',fontSize:23,overflow:'hidden'},widgetPinTitle:{fontSize:13,fontWeight:'900',color:C.ink},widgetPinSubtitle:{fontSize:10,color:C.muted,lineHeight:15,marginTop:3},widgetPinArrow:{fontSize:25,color:C.violet,fontWeight:'800'},
  balanceCard:{backgroundColor:C.ink,borderRadius:25,padding:22,marginTop:6},cardLabel:{fontSize:10,letterSpacing:1.2,color:'#C7C8D1',fontWeight:'800'},balance:{fontSize:34,fontWeight:'900',color:'#FFFFFF',marginTop:12},balanceFooter:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:17},balanceCaption:{color:'#C7C8D1',fontSize:12},status:{color:C.lime,fontSize:10,fontWeight:'800'},metrics:{flexDirection:'row',gap:12,marginTop:14},metric:{flex:1,backgroundColor:C.white,borderRadius:18,padding:15},metricLabel:{color:C.muted,fontSize:12,fontWeight:'700'},metricValue:{fontSize:17,fontWeight:'900',marginTop:9},
  backLink:{color:C.violet,fontWeight:'800',fontSize:12,marginTop:8},intro:{color:C.muted,fontSize:13,lineHeight:20,marginTop:2,marginBottom:8},moduleGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:10},moduleCard:{width:'48%',backgroundColor:C.white,borderRadius:18,padding:14,minHeight:165},moduleIcon:{width:48,height:48,borderRadius:15,backgroundColor:'#F0EDFF',alignItems:'center',justifyContent:'center',marginBottom:12},moduleTitle:{fontSize:13,fontWeight:'900',color:C.ink},moduleDescription:{fontSize:11,color:C.muted,lineHeight:16,marginTop:5},moduleArrow:{fontSize:11,color:C.violet,fontWeight:'900',marginTop:12},detailCard:{backgroundColor:C.white,borderRadius:22,padding:22,alignItems:'center',marginBottom:20},pendingPill:{backgroundColor:'#F0EDFF',borderRadius:20,paddingHorizontal:12,paddingVertical:8,marginTop:18},pendingText:{color:C.violet,fontSize:9,fontWeight:'900',letterSpacing:1},featureRow:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:14,padding:14,marginTop:9,gap:10},featureIcon:{fontSize:18,color:'#719C24',fontWeight:'900'},featureText:{flex:1,fontSize:12,color:C.ink,lineHeight:18},settingRow:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:15,padding:15,marginTop:10,gap:12},settingValue:{fontSize:12,color:C.violet,fontWeight:'900'},
  scopeCard:{backgroundColor:C.white,borderRadius:17,padding:15,marginTop:9},scopeTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:10},scopeTitle:{fontSize:13,fontWeight:'900',color:C.ink,flex:1},scopeBalance:{fontSize:16,fontWeight:'900',color:C.ink},businessCard:{backgroundColor:C.white,borderRadius:18,padding:16,marginTop:12},inventoryBox:{backgroundColor:'#F8F7F3',borderRadius:13,padding:12,marginTop:13},inventoryHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},inventoryEmpty:{fontSize:11,color:C.muted,marginTop:10},productRow:{flexDirection:'row',alignItems:'center',paddingVertical:10,borderBottomWidth:1,borderBottomColor:C.line},productName:{fontSize:12,fontWeight:'900',color:C.ink},lowStock:{fontSize:9,color:'#C34D43',fontWeight:'900',backgroundColor:'#FFE8E5',paddingHorizontal:7,paddingVertical:4,borderRadius:8},businessCardTop:{flexDirection:'row',alignItems:'center',gap:10},businessEmoji:{width:44,height:44,borderRadius:14,backgroundColor:'#F0EDFF',alignItems:'center',justifyContent:'center'},businessBalance:{fontSize:24,fontWeight:'900',color:C.ink,marginTop:15},businessTotals:{flexDirection:'row',justifyContent:'space-between',marginTop:9},saleTotal:{fontSize:18,fontWeight:'900',color:C.ink,marginTop:14},businessIncome:{fontSize:11,color:'#719C24',fontWeight:'800'},businessExpense:{fontSize:11,color:C.coral,fontWeight:'800'},dailyBox:{backgroundColor:'#F4F2ED',borderRadius:13,padding:12,marginTop:14},dailyTitle:{fontSize:9,color:C.muted,fontWeight:'900',letterSpacing:1},dailyNet:{fontSize:11,color:C.ink,fontWeight:'800',marginTop:9},businessActions:{flexDirection:'row',gap:9,marginTop:12},saleButton:{flex:1,backgroundColor:'#EAF4D7',borderRadius:12,padding:12,alignItems:'center'},purchaseButton:{flex:1,backgroundColor:'#FFE8E5',borderRadius:12,padding:12,alignItems:'center'},quickActionText:{fontSize:12,color:C.ink,fontWeight:'900'},
