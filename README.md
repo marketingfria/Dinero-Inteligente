@@ -8,7 +8,9 @@ Aplicación móvil para administrar finanzas personales y pequeños negocios.
 - Diseño: minimalismo vibrante; violeta, verde lima, coral y azul tinta.
 - Interfaz con iconos, tarjetas visuales y navegación sencilla.
 - Privacidad prevista: propietario y personas autorizadas con permisos diferenciados.
-- Saldo único general: ingresos menos gastos. No se utilizan cuentas bancarias, billeteras ni transferencias dentro de la aplicación.
+- Saldos independientes: Personal y cada negocio registran sus propios ingresos, gastos y saldo.
+- Inicio muestra también un saldo total consolidado que suma todos los ámbitos, sin mezclar sus movimientos.
+- No se utilizan cuentas bancarias, billeteras ni transferencias dentro de la aplicación.
 
 ## Secciones
 - Inicio
@@ -32,6 +34,6 @@ Las secciones que muestran el estado de planificación son la estructura visual 
 4. Abrir el proyecto con Expo Go en Android.
 
 ## Estado actual
-La aplicación incluye saldo general calculado desde los movimientos, registro de ingresos y gastos, edición, eliminación, búsqueda y filtros locales. El módulo Negocios permite crear y eliminar negocios, asignarles movimientos y consultar sus ingresos, gastos y resultado. Los demás módulos están incorporados a la navegación y se implementarán por etapas.
+La aplicación incluye saldos separados para Personal y cada negocio, un total consolidado en Inicio, registro de ingresos y gastos, edición, eliminación, búsqueda y filtros locales. El módulo Negocios permite crear y eliminar negocios, asignarles movimientos y consultar sus ingresos, gastos y resultado. Los demás módulos están incorporados a la navegación y se implementarán por etapas.
 
 Consulta `docs/PLAN_DE_DESARROLLO.md` para el plan de trabajo.
