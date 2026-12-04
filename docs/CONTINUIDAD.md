@@ -148,3 +148,13 @@ Abrir el repositorio y leer primero este archivo, README.md, docs/PLAN_DE_DESARR
 - El estado actual del proyecto en el commit `4639bf43525c729074cb9211d93b3b30cfa43bd3` queda identificado como **versión estable de referencia** para continuar el desarrollo.
 - Incluye los módulos y decisiones funcionales documentados en este archivo, la administración de saldos independientes por negocio, Ahorros separado, inventario y operaciones por docena, widget Android de saldo, ajustes de áreas seguras e identidad visual configurada como icono Android.
 - Esta designación significa punto de partida aprobado para futuras mejoras; no implica que todas las funciones estén probadas físicamente ni que el APK de este commit ya esté validado. Los cambios futuros deben conservar esta base y evitar regresiones.
+
+
+## Cierre formal de caja por negocio (2026-12-04)
+- Se añadió el registro de cierres diarios por negocio, persistido localmente en AsyncStorage con la clave `di_cash_closures`.
+- Cada cierre conserva una fotografía del día: negocio, fecha, hora de cierre, entradas, salidas, resultado neto, cantidad e identificadores de movimientos incluidos.
+- La pantalla de administración de cada negocio permite cerrar la caja del día y consultar hasta cinco cierres anteriores.
+- Solo se permite un cierre por negocio y fecha. Los movimientos que se registren después del cierre no alteran la fotografía guardada y se advierte al usuario de esta condición.
+- El cierre no crea ingresos ni gastos, no modifica el saldo del negocio y no afecta Personal, Ahorros ni otros negocios.
+- Un negocio con cierres guardados no se puede eliminar para preservar su historial.
+- Pendiente: pruebas manuales en Android y decidir más adelante si se requiere reapertura/corrección auditada de cierres.
