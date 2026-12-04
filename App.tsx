@@ -372,7 +372,7 @@ function AppContent() {
       {tab==='Explorar' && !activeModule && <>
         <Text style={s.intro}>Herramientas para organizar tus finanzas personales y tus pequeños negocios.</Text>
         <View style={s.moduleGrid}>
-          {modules.map(item=><TouchableOpacity key={item.title} style={s.moduleCard} onPress={()=>setActiveModule(item.title)}>
+          {modules.map(item=><TouchableOpacity key={item.title} style={s.moduleCard} onPress={()=>{setActiveModule(item.title);if(item.title==='Negocios')setSelectedBusinessDetailId(null);}}>
             <View style={s.moduleIcon}><Text style={{fontSize:25}}>{item.icon}</Text></View>
             <Text style={s.moduleTitle}>{item.title}</Text>
             <Text style={s.moduleDescription}>{item.description}</Text>
@@ -534,7 +534,7 @@ function AppContent() {
     </View></View>}
 
     <TouchableOpacity style={[s.fab,{bottom:74+insets.bottom}]} onPress={openNew}><Text style={s.fabText}>＋</Text></TouchableOpacity>
-    <View style={[s.nav,{paddingBottom:Math.max(insets.bottom,16)}]}>{(['Inicio','Movimientos','Explorar','Más'] as Tab[]).map((name,index)=><TouchableOpacity key={name} style={s.navItem} onPress={()=>{setTab(name);setActiveModule(null);}}><Text style={[s.navIcon,{color:tab===name?C.violet:C.muted}]}>{['⌂','⇄','▦','•••'][index]}</Text><Text style={[s.navText,{color:tab===name?C.violet:C.muted,fontWeight:tab===name?'900':'600'}]}>{name}</Text></TouchableOpacity>)}</View>
+    <View style={[s.nav,{paddingBottom:Math.max(insets.bottom,16)}]}>{(['Inicio','Movimientos','Explorar','Más'] as Tab[]).map((name,index)=><TouchableOpacity key={name} style={s.navItem} onPress={()=>{setTab(name);setActiveModule(null);setSelectedBusinessDetailId(null);}}><Text style={[s.navIcon,{color:tab===name?C.violet:C.muted}]}>{['⌂','⇄','▦','•••'][index]}</Text><Text style={[s.navText,{color:tab===name?C.violet:C.muted,fontWeight:tab===name?'900':'600'}]}>{name}</Text></TouchableOpacity>)}</View>
   </View>;
 }
 
