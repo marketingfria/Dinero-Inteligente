@@ -10,6 +10,7 @@
 - [x] Sin módulo de cuentas ni transferencias.
 - [x] Saldos separados para Personal y cada negocio, con saldo total consolidado informativo en Inicio.
 - [x] Primeras funciones de Negocios: crear/eliminar negocios y asociar movimientos.
+- [x] Apartado Ahorros independiente con saldo, aportes, retiros, historial y tarjeta turquesa.
 - [ ] Completar las funciones internas de cada módulo pendiente.
 
 ## Fase 1 — Finanzas básicas
@@ -37,7 +38,8 @@
 
 ## Fase 3 — Planificación y análisis
 - [ ] Presupuestos por categoría.
-- [ ] Metas de ahorro.
+- [x] Saldo de Ahorros independiente, aportes, retiros e historial básico.
+- [ ] Metas de ahorro (objetivos, importe objetivo y progreso).
 - [ ] Estadísticas y comparativos.
 - [ ] Informes exportables.
 
