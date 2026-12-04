@@ -184,8 +184,9 @@ function AppContent() {
     };
     setProducts(items=>items.map(p=>p.id===product.id?{...p,stock:p.stock+quantity}:p));
     setMovements(items=>[purchase,...items]);
+    const returnBusinessId=purchaseBusinessId;
     setPurchaseForm(false); setPurchaseProductId(null); setPurchaseQuantity('1'); setPurchaseUnitCost('');
-    setTab('Movimientos');
+    setTab('Explorar'); setActiveModule('Negocios'); setSelectedBusinessDetailId(returnBusinessId);
   };
   const saveSale = () => {
     const product=products.find(p=>p.id===saleProductId&&p.businessId===saleBusinessId);
@@ -204,8 +205,9 @@ function AppContent() {
     };
     setProducts(items=>items.map(p=>p.id===product.id?{...p,stock:p.stock-quantity}:p));
     setMovements(items=>[sale,...items]);
+    const returnBusinessId=saleBusinessId;
     setSaleForm(false); setSaleProductId(null); setSaleQuantity('1'); setSaleUnitPrice('');
-    setTab('Movimientos');
+    setTab('Explorar'); setActiveModule('Negocios'); setSelectedBusinessDetailId(returnBusinessId);
     if (product.stock-quantity<=product.minStock) Alert.alert('Atención: stock bajo', 'Quedan '+(product.stock-quantity)+' docenas de '+product.name+'.');
   };
   const saveSavingsMovement = () => {
@@ -233,7 +235,10 @@ function AppContent() {
     } else {
       setMovements(items=>[{id:Date.now().toString(),title:title.trim(),category,amount:value,kind,date:new Date().toLocaleDateString('es-CO'),businessId:selectedBusinessId},...items]);
     }
-    setForm(false); setEditingId(null); setTitle(''); setAmount(''); setTab('Movimientos');
+    const returnBusinessId=!editingId?selectedBusinessId:null;
+    setForm(false); setEditingId(null); setTitle(''); setAmount('');
+    if (returnBusinessId) { setTab('Explorar'); setActiveModule('Negocios'); setSelectedBusinessDetailId(returnBusinessId); }
+    else setTab('Movimientos');
   };
   const openProductForm = (business:Business, product?:Product) => {
     setProductBusinessId(business.id); setEditingProductId(product?.id||null); setProductName(product?.name||''); setProductStock(product?String(product.stock):''); setProductMinStock(product?String(product.minStock):''); setProductCost(product?String(product.cost):''); setProductSalePrice(product?.salePrice?String(product.salePrice):''); setProductForm(true);
