@@ -5,8 +5,33 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "splash": { "backgroundColor": "#F4F2ED" },
-    "android": { "package": "com.dinerointeligente.app" },
-    "ios": { "bundleIdentifier": "com.dinerointeligente.app" }
+    "splash": {
+      "backgroundColor": "#F4F2ED"
+    },
+    "android": {
+      "package": "com.dinerointeligente.app"
+    },
+    "ios": {
+      "bundleIdentifier": "com.dinerointeligente.app"
+    },
+    "plugins": [
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "BalanceWidget",
+              "label": "Dinero Inteligente · Saldo",
+              "minWidth": "250dp",
+              "minHeight": "120dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "description": "Consulta el saldo consolidado actualizado de Dinero Inteligente.",
+              "updatePeriodMillis": 0
+            }
+          ]
+        }
+      ]
+    ]
   }
 }
