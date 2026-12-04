@@ -1,25 +1,36 @@
 # Plan de desarrollo
 
+## Estructura funcional de la aplicación
+- [x] Inicio con saldo general, ingresos, gastos y movimientos recientes.
+- [x] Movimientos con registro, edición, eliminación, búsqueda y filtros.
+- [x] Moneda COP sin decimales.
+- [x] Navegación con iconos y diseño minimalista vibrante.
+- [x] Catálogo visual de módulos: Negocios, Presupuestos y metas, Estadísticas, Deudas, Informes, Asistente y Usuarios y permisos.
+- [x] Sección de configuración con preferencias de moneda, apariencia y privacidad.
+- [x] Sin módulo de cuentas ni transferencias: un único saldo calculado a partir de ingresos menos gastos.
+- [ ] Completar las funciones internas de cada módulo pendiente.
+
 ## Fase 1 — Finanzas básicas
-- [x] Navegación principal inicial.
-- [x] Resumen de ingresos, gastos y balance neto.
+- [x] Resumen de ingresos, gastos y saldo neto.
 - [x] Registro local de ingresos y gastos.
-- [ ] Edición y eliminación de movimientos.
-- [ ] Cuentas y transferencias.
-- [ ] Filtros por fecha, categoría y espacio.
+- [x] Edición y eliminación de movimientos.
+- [x] Búsqueda y filtros por tipo y categoría.
+- [ ] Filtros por fecha y periodos.
+- [ ] Categorías personalizables y movimientos recurrentes.
 
 ## Fase 2 — Negocios
-- [ ] Espacios independientes por negocio.
+- [ ] Espacios independientes por negocio, sin cuentas financieras separadas.
 - [ ] Ventas, compras y caja diaria.
 - [ ] Inventario y alertas de existencias.
 - [ ] Cuentas por cobrar y por pagar.
 
 ## Fase 3 — Planificación y análisis
-- [ ] Presupuestos y metas de ahorro.
+- [ ] Presupuestos por categoría.
+- [ ] Metas de ahorro.
 - [ ] Estadísticas y comparativos.
 - [ ] Informes exportables.
 
-## Fase 4 — Colaboración
+## Fase 4 — Colaboración y seguridad
 - [ ] Autenticación.
 - [ ] Invitaciones, roles y permisos granulares.
 - [ ] Sincronización con Supabase.
@@ -28,4 +39,7 @@
 ## Fase 5 — Calidad y publicación
 - [ ] Pruebas automatizadas y manuales.
 - [ ] Accesibilidad y seguridad.
+- [ ] Migración de almacenamiento a SQLite.
 - [ ] Compilación y distribución Android.
+
+> Los módulos que aparecen como pendientes en la aplicación son una estructura de navegación y diseño; sus operaciones internas todavía deben desarrollarse y probarse.
