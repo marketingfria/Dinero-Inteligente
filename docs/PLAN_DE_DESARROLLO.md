@@ -23,7 +23,9 @@
 - [x] Registro de negocios independientes, sin cuentas financieras separadas.
 - [x] Asignación de ingresos y gastos a Personal/General o a un negocio.
 - [x] Resumen de ingresos, gastos y resultado por negocio.
-- [ ] Flujos específicos de ventas, compras y caja diaria.
+- [x] Acciones rápidas para registrar ventas y compras desde cada negocio.
+- [x] Resumen de caja diaria por negocio (entradas, salidas y neto del día).
+- [ ] Historial y cierre formal de caja diaria.
 - [ ] Inventario y alertas de existencias.
 - [ ] Cuentas por cobrar y por pagar.
 
