@@ -133,3 +133,5 @@ Abrir el repositorio y leer primero este archivo, README.md, docs/PLAN_DE_DESARR
 - Las ventas y compras de inventario también regresan a la ficha financiera del negocio y continúan actualizando su saldo, historial y existencias.
 - Se conservan las tarjetas de Inicio para Personal, cada negocio y Ahorros; el consolidado sigue siendo informativo y no mezcla los registros.
 - Se mantiene el acceso existente a productos e inventario desde el listado de Negocios. Pendiente: verificar TypeScript y probar en Android los flujos de alta/edición/borrado y la separación de saldos.
+
+- Navegación: al cambiar de sección o volver a entrar al módulo Negocios, se limpia la ficha seleccionada para que el usuario llegue al listado y elija el negocio que desea administrar.
