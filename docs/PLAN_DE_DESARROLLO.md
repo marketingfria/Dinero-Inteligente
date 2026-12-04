@@ -19,7 +19,9 @@
 - [x] Edición y eliminación de movimientos.
 - [x] Búsqueda y filtros por tipo y categoría.
 - [ ] Filtros por fecha y periodos.
+- [x] Calendario Financiero mensual con programación de ingresos/gastos, agenda diaria, estados pendiente/pagado y saldos separados.
 - [ ] Categorías personalizables y movimientos recurrentes.
+- [ ] Notificaciones del calendario, recurrencias automáticas y edición avanzada de compromisos.
 
 ## Fase 2 — Negocios
 - [x] Registro de negocios con saldos independientes de Personal y de los demás negocios.
@@ -58,3 +60,11 @@
 - [ ] Compilación y distribución Android.
 
 > Los módulos que aparecen como pendientes en la aplicación son una estructura de navegación y diseño; sus operaciones internas todavía deben desarrollarse y probarse.
+
+
+### Calendario Financiero
+- [x] Vista mensual navegable con marcadores por día y agenda del día seleccionado.
+- [x] Programación local de gastos e ingresos para Personal o un negocio, sin descontar saldos antes de confirmar.
+- [x] Confirmación de pago: crea el movimiento real y actualiza únicamente el ámbito asignado.
+- [x] Aportes programados a Ahorros enlazados con un gasto de Personal.
+- [ ] Notificaciones del sistema, pagos recurrentes automáticos y edición de compromisos.
