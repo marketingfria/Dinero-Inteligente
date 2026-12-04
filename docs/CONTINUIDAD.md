@@ -52,7 +52,10 @@ Este documento conserva las decisiones y el estado del proyecto para continuar e
 - Inicio muestra el total consolidado y tarjetas separadas para Personal y cada negocio, con ingresos y gastos propios.
 - Acciones rápidas Venta y Compra: abren el formulario con tipo, concepto, categoría y negocio preseleccionados.
 - Resumen de caja del día por negocio: calcula entradas, salidas y neto usando los movimientos registrados con la fecha local actual.
-- Inventario local por negocio, persistido en AsyncStorage (`di_products`): crear, editar y eliminar productos; registrar existencias en docenas, costo por docena y nivel mínimo en docenas; mostrar alerta visual cuando el stock sea igual o inferior al mínimo.
+- Inventario local por negocio, persistido en AsyncStorage (`di_products`): crear, editar y eliminar productos; registrar existencias en docenas, costo por docena, precio de venta por docena y nivel mínimo en docenas; mostrar alerta visual cuando el stock sea igual o inferior al mínimo.
+- Registro de ventas de inventario por producto y cantidad entera de docenas. La venta calcula el total con el precio por docena, crea un ingreso ligado al negocio y descuenta las docenas del stock.
+- Cada venta guarda una instantánea del producto, cantidad y precio. Si se elimina la venta, las docenas se devuelven al inventario. Las ventas de inventario no se editan como movimientos normales: se eliminan (con devolución de stock) y se registran de nuevo.
+- No se permite borrar un producto que tenga ventas históricas, para conservar la trazabilidad y permitir restaurar el stock.
 - Las ventas y compras se guardan como movimientos del negocio correspondiente; afectan su saldo independiente y también se incluyen en el total consolidado.
 - No se permite eliminar un negocio mientras tenga movimientos asociados; primero deben reasignarse o eliminarse explícitamente para evitar mezclar sus saldos con Personal.
 - El saldo total consolidado suma Personal y todos los negocios, pero los saldos individuales permanecen separados.
@@ -60,7 +63,7 @@ Este documento conserva las decisiones y el estado del proyecto para continuar e
 
 ## Pendiente
 - Implementar funciones internas de Presupuestos y metas, Estadísticas, Deudas, Informes, Asistente y Usuarios/permisos.
-- Completar funcionalidades de Negocios: historial/cierre de caja diaria, integración de ventas con descuento automático de existencias y alertas de reposición más avanzadas.
+- Completar funcionalidades de Negocios: historial/cierre de caja diaria, registro de compras que incremente automáticamente existencias y alertas de reposición más avanzadas.
 - Filtros por fecha, periodos y categorías personalizables.
 - Pruebas automáticas/manuales, accesibilidad y seguridad.
 - Migrar AsyncStorage a SQLite y añadir autenticación/sincronización segura.
@@ -68,12 +71,14 @@ Este documento conserva las decisiones y el estado del proyecto para continuar e
 
 ## Último avance (2026-12-04)
 - Se definió y aplicó la separación financiera: Personal y cada negocio tienen saldos independientes. Inicio presenta el saldo total consolidado y un desglose por ámbito con ingresos, gastos y saldo propio. La suma consolidada no mezcla ni reasigna movimientos.
+- Se implementó el registro de ventas de inventario por docena: cada producto incluye precio de venta por docena; la venta calcula el importe, descuenta stock y crea un ingreso asignado al negocio. Se valida el stock disponible y se alerta al alcanzar el mínimo.
+- Las ventas guardan datos históricos del producto, docenas y precio. Al borrar una venta se restablece el stock; no se permite editar una venta como movimiento normal ni eliminar un producto con ventas históricas. Para corregir una venta, se elimina y se vuelve a registrar.
 - Se incorporó inventario básico por negocio en `App.tsx`.
 - Cada producto tiene nombre, existencias actuales expresadas en docenas, stock mínimo expresado en docenas y costo por docena en COP. La unidad comercial definida para esta tienda es la docena (12 jeans).
 - Se puede agregar, editar y eliminar un producto desde la ficha de su negocio.
 - El inventario se guarda localmente con AsyncStorage en `di_products`.
 - La interfaz marca visualmente los productos cuyo stock es igual o inferior al mínimo.
-- Aún no se descuenta inventario automáticamente al registrar una venta; la siguiente integración debe permitir elegir el producto y la cantidad de docenas vendidas, y descontarlas del stock.
+- La venta por docena ya descuenta inventario y se refleja como ingreso exclusivo del negocio.
 
 ## Forma de continuar en un chat nuevo
 Abrir el repositorio y leer primero este archivo, README.md, docs/PLAN_DE_DESARROLLO.md y App.tsx. Respetar todas las decisiones obligatorias y continuar desde el estado real de la rama main. No volver a preguntar datos ya definidos. Antes de modificar App.tsx, recuperar su versión actual y su SHA; después de cada cambio, verificar el contenido actualizado. Explicar claramente qué está implementado y qué sigue pendiente.
