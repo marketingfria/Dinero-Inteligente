@@ -15,10 +15,10 @@ Aplicación móvil para administrar finanzas personales y pequeños negocios.
 ## Secciones
 - Inicio
 - Movimientos
-- Explorar: Negocios, Presupuestos y metas, Estadísticas, Deudas, Informes, Asistente y Usuarios y permisos.
+- Explorar: Negocios, Ahorros, Calendario Financiero mensual, Presupuestos y metas, Estadísticas, Deudas, Informes, Asistente y Usuarios y permisos.
 - Más: preferencias de moneda, apariencia y privacidad.
 
-Las secciones que muestran el estado de planificación son la estructura visual de módulos futuros; no representan funciones ya terminadas.
+El Calendario Financiero ya permite programar compromisos mensuales y confirmarlos como movimientos reales. Otros módulos todavía están en planificación.
 
 ## Tecnología
 - React Native + Expo
@@ -40,3 +40,7 @@ La app incluye un widget de pantalla de inicio llamado **Dinero Inteligente · S
 La aplicación incluye saldos separados para Personal y cada negocio, un total consolidado en Inicio, registro de ingresos y gastos, edición, eliminación, búsqueda y filtros locales. El módulo Negocios permite crear negocios, asignarles movimientos y consultar sus ingresos, gastos y resultado. El inventario maneja existencias en docenas y permite registrar ventas y compras por producto con actualización automática de stock. Los demás módulos están incorporados a la navegación y se implementarán por etapas.
 
 Consulta `docs/PLAN_DE_DESARROLLO.md` para el plan de trabajo.
+
+
+## Calendario Financiero Mensual
+El calendario mensual permite programar ingresos y gastos para Personal o negocios, revisar la agenda de cada día y distinguir compromisos pendientes, vencidos y pagados. Los compromisos no afectan el saldo hasta que se confirman. Los aportes programados a Ahorros se vinculan con un gasto personal y un depósito en Ahorros. La información se guarda localmente en `di_planned_entries`.
