@@ -34,6 +34,6 @@ Las secciones que muestran el estado de planificación son la estructura visual 
 4. Abrir el proyecto con Expo Go en Android.
 
 ## Estado actual
-La aplicación incluye saldos separados para Personal y cada negocio, un total consolidado en Inicio, registro de ingresos y gastos, edición, eliminación, búsqueda y filtros locales. El módulo Negocios permite crear y eliminar negocios, asignarles movimientos y consultar sus ingresos, gastos y resultado. Los demás módulos están incorporados a la navegación y se implementarán por etapas.
+La aplicación incluye saldos separados para Personal y cada negocio, un total consolidado en Inicio, registro de ingresos y gastos, edición, eliminación, búsqueda y filtros locales. El módulo Negocios permite crear negocios, asignarles movimientos y consultar sus ingresos, gastos y resultado. El inventario maneja existencias en docenas y permite registrar ventas por producto con descuento automático de stock. Los demás módulos están incorporados a la navegación y se implementarán por etapas.
 
 Consulta `docs/PLAN_DE_DESARROLLO.md` para el plan de trabajo.
