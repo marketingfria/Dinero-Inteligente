@@ -4,14 +4,25 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 
 type Movement = { id: string; title: string; category: string; amount: number; kind: 'income' | 'expense'; date: string };
-type Tab = 'Inicio' | 'Movimientos';
+type Tab = 'Inicio' | 'Movimientos' | 'Explorar' | 'Más';
+type ModuleName = 'Negocios' | 'Presupuestos y metas' | 'Estadísticas' | 'Deudas' | 'Informes' | 'Asistente' | 'Usuarios y permisos';
 type Filter = 'Todos' | 'Ingresos' | 'Gastos';
 const C = { bg:'#F4F2ED', ink:'#202438', violet:'#7957F5', lime:'#B8E84B', coral:'#FF786E', muted:'#77798A', white:'#FFFFFF', line:'#E7E4DE' };
 const money = (n:number) => '$ ' + Math.round(n).toLocaleString('es-CO');
 const categories = ['General','Alimentación','Transporte','Vivienda','Salud','Compras','Ventas','Inventario','Servicios','Otros'];
+const modules: {title:ModuleName;icon:string;description:string;detail:string}[] = [
+  {title:'Negocios',icon:'🏪',description:'Ventas, compras y caja diaria',detail:'Organiza la actividad de cada pequeño negocio, registra ventas y compras y consulta el resultado de la operación.'},
+  {title:'Presupuestos y metas',icon:'🎯',description:'Límites de gasto y objetivos',detail:'Define presupuestos por categoría y metas de ahorro. Podrás revisar cuánto has utilizado y cuánto te falta.'},
+  {title:'Estadísticas',icon:'📊',description:'Gráficos y comparaciones',detail:'Visualiza la evolución de tus ingresos, gastos y balance por periodos y categorías.'},
+  {title:'Deudas',icon:'🤝',description:'Por cobrar y por pagar',detail:'Lleva el control de compromisos pendientes, fechas de vencimiento y pagos realizados.'},
+  {title:'Informes',icon:'📄',description:'Resumen y reportes',detail:'Consulta informes de tus movimientos y resultados, con opciones de exportación en una siguiente etapa.'},
+  {title:'Asistente',icon:'✨',description:'Ayuda para organizar tu dinero',detail:'Un espacio de orientación para entender tus movimientos y tomar mejores decisiones financieras.'},
+  {title:'Usuarios y permisos',icon:'🔐',description:'Acceso para personas autorizadas',detail:'Administra quién puede acceder a la información y qué acciones puede realizar. Requiere configurar autenticación segura.'}
+];
 
 export default function App() {
   const [tab,setTab] = useState<Tab>('Inicio');
+  const [activeModule,setActiveModule] = useState<ModuleName|null>(null);
   const [movements,setMovements] = useState<Movement[]>([]);
   const [loaded,setLoaded] = useState(false);
   const [form,setForm] = useState(false);
@@ -90,7 +101,7 @@ export default function App() {
 
   return <SafeAreaView style={s.safe}>
     <StatusBar style="dark"/>
-    <View style={s.header}><View><Text style={s.eyebrow}>DINERO INTELIGENTE</Text><Text style={s.heading}>{tab}</Text></View><View style={s.avatar}><Text style={{fontWeight:'900',color:C.ink}}>DI</Text></View></View>
+    <View style={s.header}><View style={{flex:1}}><Text style={s.eyebrow}>DINERO INTELIGENTE</Text>{activeModule?<TouchableOpacity onPress={()=>setActiveModule(null)}><Text style={s.backLink}>‹ Volver a explorar</Text></TouchableOpacity>:null}<Text style={s.heading}>{activeModule||tab}</Text></View><View style={s.avatar}><Text style={{fontWeight:'900',color:C.ink}}>DI</Text></View></View>
     <ScrollView contentContainerStyle={s.content}>
       {tab==='Inicio' && <>
         <View style={s.balanceCard}><Text style={s.cardLabel}>SALDO ACTUAL</Text><Text style={s.balance}>{money(income-expenses)}</Text><View style={s.balanceFooter}><Text style={s.balanceCaption}>COP · Sin decimales</Text><Text style={s.status}>● Datos locales</Text></View></View>
@@ -98,7 +109,7 @@ export default function App() {
         <View style={s.sectionHead}><Text style={s.sectionTitle}>Movimientos recientes</Text><TouchableOpacity onPress={()=>setTab('Movimientos')}><Text style={s.link}>Ver todos</Text></TouchableOpacity></View>
         {movements.slice(0,4).map(item=><MovementRow key={item.id} item={item}/>)}
       </>}
-      {tab==='Movimientos' && <>
+      {tab==='Movimientos' && !activeModule && <>
         <TextInput value={search} onChangeText={setSearch} placeholder="Buscar concepto o categoría" style={s.search}/>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
           {(['Todos','Ingresos','Gastos'] as Filter[]).map(f=><TouchableOpacity key={f} onPress={()=>setFilter(f)} style={[s.chip,filter===f&&s.chipActive]}><Text style={[s.chipText,filter===f&&s.chipTextActive]}>{f}</Text></TouchableOpacity>)}
@@ -108,6 +119,35 @@ export default function App() {
         </ScrollView>
         <Text style={s.results}>{filtered.length} movimiento(s)</Text>
         {filtered.length ? filtered.map(item=><MovementRow key={item.id} item={item}/>) : <Placeholder heading="No hay resultados" description="Prueba con otro filtro o registra un movimiento nuevo." icon="🔎"/>}
+      </>}
+      {tab==='Explorar' && !activeModule && <>
+        <Text style={s.intro}>Herramientas para organizar tus finanzas personales y tus pequeños negocios.</Text>
+        <View style={s.moduleGrid}>
+          {modules.map(item=><TouchableOpacity key={item.title} style={s.moduleCard} onPress={()=>setActiveModule(item.title)}>
+            <View style={s.moduleIcon}><Text style={{fontSize:25}}>{item.icon}</Text></View>
+            <Text style={s.moduleTitle}>{item.title}</Text>
+            <Text style={s.moduleDescription}>{item.description}</Text>
+            <Text style={s.moduleArrow}>Explorar  ›</Text>
+          </TouchableOpacity>)}
+        </View>
+      </>}
+      {tab==='Explorar' && activeModule && <>
+        <View style={s.detailCard}>
+          <Text style={{fontSize:42}}>{modules.find(m=>m.title===activeModule)?.icon}</Text>
+          <Text style={s.sectionTitle}>{activeModule}</Text>
+          <Text style={s.centerMuted}>{modules.find(m=>m.title===activeModule)?.detail}</Text>
+          <View style={s.pendingPill}><Text style={s.pendingText}>MÓDULO EN PLANIFICACIÓN</Text></View>
+        </View>
+        <Text style={s.sectionTitle}>Qué incluirá</Text>
+        <View style={s.featureRow}><Text style={s.featureIcon}>✓</Text><Text style={s.featureText}>Interfaz integrada con el saldo y los movimientos generales.</Text></View>
+        <View style={s.featureRow}><Text style={s.featureIcon}>✓</Text><Text style={s.featureText}>Diseño visual con iconos y pesos colombianos sin decimales.</Text></View>
+        <View style={s.featureRow}><Text style={s.featureIcon}>✓</Text><Text style={s.featureText}>Guardado de información y controles para evitar inconsistencias.</Text></View>
+      </>}
+      {tab==='Más' && <>
+        <View style={s.detailCard}><Text style={{fontSize:38}}>⚙️</Text><Text style={s.sectionTitle}>Configuración</Text><Text style={s.centerMuted}>Personaliza tu experiencia y administra la privacidad de tu información.</Text></View>
+        <View style={s.settingRow}><Text style={s.featureIcon}>💱</Text><View style={{flex:1}}><Text style={s.moduleTitle}>Moneda</Text><Text style={s.moduleDescription}>Pesos colombianos · Sin decimales</Text></View><Text style={s.settingValue}>COP</Text></View>
+        <View style={s.settingRow}><Text style={s.featureIcon}>🎨</Text><View style={{flex:1}}><Text style={s.moduleTitle}>Apariencia</Text><Text style={s.moduleDescription}>Minimalista, vibrante y visual</Text></View><Text style={s.settingValue}>DI</Text></View>
+        <View style={s.settingRow}><Text style={s.featureIcon}>🔒</Text><View style={{flex:1}}><Text style={s.moduleTitle}>Privacidad</Text><Text style={s.moduleDescription}>Propietario y personas autorizadas</Text></View><Text style={s.settingValue}>›</Text></View>
       </>}
     </ScrollView>
 
@@ -127,13 +167,14 @@ export default function App() {
     </View></View>}
 
     <TouchableOpacity style={s.fab} onPress={openNew}><Text style={s.fabText}>＋</Text></TouchableOpacity>
-    <View style={s.nav}>{(['Inicio','Movimientos'] as Tab[]).map((name,index)=><TouchableOpacity key={name} style={s.navItem} onPress={()=>setTab(name)}><Text style={[s.navIcon,{color:tab===name?C.violet:C.muted}]}>{['⌂','⇄'][index]}</Text><Text style={[s.navText,{color:tab===name?C.violet:C.muted,fontWeight:tab===name?'900':'600'}]}>{name}</Text></TouchableOpacity>)}</View>
+    <View style={s.nav}>{(['Inicio','Movimientos','Explorar','Más'] as Tab[]).map((name,index)=><TouchableOpacity key={name} style={s.navItem} onPress={()=>{setTab(name);setActiveModule(null);}}><Text style={[s.navIcon,{color:tab===name?C.violet:C.muted}]}>{['⌂','⇄','▦','•••'][index]}</Text><Text style={[s.navText,{color:tab===name?C.violet:C.muted,fontWeight:tab===name?'900':'600'}]}>{name}</Text></TouchableOpacity>)}</View>
   </SafeAreaView>;
 }
 
 const s=StyleSheet.create({
  safe:{flex:1,backgroundColor:C.bg},header:{paddingHorizontal:22,paddingTop:14,paddingBottom:16,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},eyebrow:{fontSize:10,letterSpacing:1.6,fontWeight:'900',color:C.violet},heading:{fontSize:27,fontWeight:'900',color:C.ink,marginTop:3},avatar:{width:42,height:42,borderRadius:15,backgroundColor:C.lime,alignItems:'center',justifyContent:'center'},content:{paddingHorizontal:20,paddingBottom:115},
  balanceCard:{backgroundColor:C.ink,borderRadius:25,padding:22,marginTop:6},cardLabel:{fontSize:10,letterSpacing:1.2,color:'#C7C8D1',fontWeight:'800'},balance:{fontSize:34,fontWeight:'900',color:'#FFFFFF',marginTop:12},balanceFooter:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:17},balanceCaption:{color:'#C7C8D1',fontSize:12},status:{color:C.lime,fontSize:10,fontWeight:'800'},metrics:{flexDirection:'row',gap:12,marginTop:14},metric:{flex:1,backgroundColor:C.white,borderRadius:18,padding:15},metricLabel:{color:C.muted,fontSize:12,fontWeight:'700'},metricValue:{fontSize:17,fontWeight:'900',marginTop:9},
+ backLink:{color:C.violet,fontWeight:'800',fontSize:12,marginTop:8},intro:{color:C.muted,fontSize:13,lineHeight:20,marginTop:2,marginBottom:8},moduleGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:10},moduleCard:{width:'48%',backgroundColor:C.white,borderRadius:18,padding:14,minHeight:165},moduleIcon:{width:48,height:48,borderRadius:15,backgroundColor:'#F0EDFF',alignItems:'center',justifyContent:'center',marginBottom:12},moduleTitle:{fontSize:13,fontWeight:'900',color:C.ink},moduleDescription:{fontSize:11,color:C.muted,lineHeight:16,marginTop:5},moduleArrow:{fontSize:11,color:C.violet,fontWeight:'900',marginTop:12},detailCard:{backgroundColor:C.white,borderRadius:22,padding:22,alignItems:'center,',marginBottom:20},pendingPill:{backgroundColor:'#F0EDFF',borderRadius:20,paddingHorizontal:12,paddingVertical:8,marginTop:18},pendingText:{color:C.violet,fontSize:9,fontWeight:'900',letterSpacing:1},featureRow:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:14,padding:14,marginTop:9,gap:10},featureIcon:{fontSize:18,color:'#719C24',fontWeight:'900'},featureText:{flex:1,fontSize:12,color:C.ink,lineHeight:18},settingRow:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:15,padding:15,marginTop:10,gap:12},settingValue:{fontSize:12,color:C.violet,fontWeight:'900'},
  sectionHead:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:26,marginBottom:8},sectionTitle:{fontSize:17,fontWeight:'900',color:C.ink},link:{color:C.violet,fontWeight:'800',fontSize:12},movement:{flexDirection:'row',alignItems:'center',backgroundColor:C.white,borderRadius:17,padding:12,marginTop:9,gap:10},movementIcon:{width:42,height:42,borderRadius:14,alignItems:'center',justifyContent:'center'},movementTitle:{fontSize:13,fontWeight:'800',color:C.ink},muted:{fontSize:11,color:C.muted,marginTop:4},movementAmount:{fontSize:11,fontWeight:'900',textAlign:'right'},amountActions:{alignItems:'flex-end',gap:7},rowActions:{flexDirection:'row',gap:12},actionText:{fontSize:10,color:C.violet,fontWeight:'900'},
  empty:{alignItems:'center',paddingTop:55,paddingHorizontal:25},centerMuted:{textAlign:'center',color:C.muted,lineHeight:21,marginTop:10},note:{fontSize:11,color:C.violet,fontWeight:'700',marginTop:16},search:{backgroundColor:C.white,borderRadius:13,paddingHorizontal:14,paddingVertical:12,fontSize:13,color:C.ink,marginTop:3},chips:{gap:8,paddingVertical:12},chip:{paddingHorizontal:13,paddingVertical:9,borderRadius:20,backgroundColor:'#E8E6E0'},chipActive:{backgroundColor:C.violet},categoryActive:{backgroundColor:C.ink},chipText:{fontSize:11,color:C.muted,fontWeight:'800'},chipTextActive:{color:C.white},results:{fontSize:11,color:C.muted,fontWeight:'700',marginTop:4},
  nav:{position:'absolute',bottom:0,left:0,right:0,backgroundColor:C.white,borderTopWidth:1,borderColor:C.line,flexDirection:'row',paddingTop:10,paddingBottom:16},navItem:{flex:1,alignItems:'center',gap:3},navIcon:{fontSize:21,fontWeight:'900'},navText:{fontSize:9},fab:{position:'absolute',bottom:74,right:22,width:56,height:56,borderRadius:20,backgroundColor:C.violet,alignItems:'center',justifyContent:'center',elevation:5},fabText:{color:'#FFFFFF',fontSize:31,marginTop:-3},
