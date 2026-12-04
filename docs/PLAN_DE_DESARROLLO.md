@@ -38,7 +38,7 @@
 
 ## Fase 3 — Planificación y análisis
 - [ ] Presupuestos por categoría.
-- [x] Saldo de Ahorros independiente, aportes, retiros e historial básico.
+- [x] Saldo de Ahorros separado con transferencias vinculadas a Personal: los aportes descuentan Personal y los retiros regresan a Personal.
 - [ ] Metas de ahorro (objetivos, importe objetivo y progreso).
 - [ ] Estadísticas y comparativos.
 - [ ] Informes exportables.
