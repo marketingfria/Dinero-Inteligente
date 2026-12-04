@@ -11,13 +11,13 @@ type PurchaseItem = { productId: string; productName: string; quantityDozens: nu
 type Movement = { id: string; title: string; category: string; amount: number; kind: 'income' | 'expense'; date: string; businessId?: string | null; saleItems?: SaleItem[]; purchaseItems?: PurchaseItem[] };
 type Business = { id: string; name: string; createdAt: string };
 type Product = { id: string; businessId: string; name: string; stock: number; minStock: number; cost: number; salePrice?: number; createdAt: string };
-type SavingsMovement = { id:string; title:string; amount:number; kind:'deposit'|'withdrawal'; date:string };
+type SavingsMovement = { id:string; title:string; amount:number; kind:'deposit'|'withdrawal'; date:string; movementId?:string };
 type Tab = 'Inicio' | 'Movimientos' | 'Explorar' | 'Más';
 type ModuleName = 'Negocios' | 'Ahorros' | 'Presupuestos y metas' | 'Estadísticas' | 'Deudas' | 'Informes' | 'Asistente' | 'Usuarios y permisos';
 type Filter = 'Todos' | 'Ingresos' | 'Gastos';
 const C = { bg:'#F4F2ED', ink:'#202438', violet:'#7957F5', lime:'#B8E84B', coral:'#FF786E', muted:'#77798A', white:'#FFFFFF', line:'#E7E4DE' };
 const money = (n:number) => '$ ' + Math.round(n).toLocaleString('es-CO');
-const categories = ['General','Alimentación','Transporte','Vivienda','Salud','Compras','Ventas','Inventario','Servicios','Otros'];
+const categories = ['General','Ahorro','Alimentación','Transporte','Vivienda','Salud','Compras','Ventas','Inventario','Servicios','Otros'];
 const modules: {title:ModuleName;icon:string;description:string;detail:string}[] = [
   {title:'Negocios',icon:'🏪',description:'Ventas, compras y caja diaria',detail:'Organiza la actividad de cada pequeño negocio, registra ventas y compras y consulta el resultado de la operación.'},
   {title:'Ahorros',icon:'🐬',description:'Un saldo reservado e independiente',detail:'Separa dinero para tus objetivos, registra aportes y retiros y consulta el historial sin modificar Personal ni los negocios.'},
@@ -123,6 +123,7 @@ function AppContent() {
   const personalMovements = useMemo(() => movements.filter(m=>!m.businessId),[movements]);
   const personalIncome = useMemo(() => personalMovements.filter(m=>m.kind==='income').reduce((s,m)=>s+m.amount,0),[personalMovements]);
   const personalExpenses = useMemo(() => personalMovements.filter(m=>m.kind==='expense').reduce((s,m)=>s+m.amount,0),[personalMovements]);
+  const personalBalance = personalIncome-personalExpenses;
   const businessBalances = useMemo(() => businesses.map(b=>{
     const rows=movements.filter(m=>m.businessId===b.id);
     const businessIncome=rows.filter(m=>m.kind==='income').reduce((s,m)=>s+m.amount,0);
@@ -140,6 +141,7 @@ function AppContent() {
     setEditingId(null); setTitle(''); setAmount(''); setCategory('General'); setKind('expense'); setSelectedBusinessId(null); setForm(true);
   };
   const openEdit = (item:Movement) => {
+    if (savings.some(entry=>entry.movementId===item.id)) { Alert.alert('Movimiento vinculado a Ahorros','Para corregir este traslado, elimínalo y regístralo nuevamente desde el apartado correspondiente.'); return; }
     if (item.saleItems?.length || item.purchaseItems?.length) {
       Alert.alert('Movimiento de inventario','Esta operación no se edita como un movimiento común para proteger las existencias. Bórrala (se ajustará el stock si es posible) y regístrala nuevamente.');
       return;
@@ -206,22 +208,28 @@ function AppContent() {
     const value=Number(savingsAmount.replace(/[^0-9]/g,''));
     if (!savingsTitle.trim() || !Number.isSafeInteger(value) || value<=0) { Alert.alert('Datos incompletos','Escribe un concepto y un valor entero mayor que cero.'); return; }
     if (savingsKind==='withdrawal' && value>savingsBalance) { Alert.alert('Saldo insuficiente','No puedes retirar más dinero del saldo disponible en Ahorros.'); return; }
-    setSavings(items=>[{id:Date.now().toString(),title:savingsTitle.trim(),amount:value,kind:savingsKind,date:new Date().toLocaleDateString('es-CO')},...items]);
+    if (savingsKind==='deposit' && value>personalBalance) { Alert.alert('Saldo personal insuficiente','El aporte no puede superar el saldo disponible en Personal.'); return; }
+    const movementId=Date.now().toString(); const entryId=(Date.now()+1).toString(); const deposit=savingsKind==='deposit';
+    const transfer:Movement={id:movementId,title:(deposit?'Ahorro: ':'Retiro de ahorros: ')+savingsTitle.trim(),category:deposit?'Ahorro':'Retiro de ahorros',amount:value,kind:deposit?'expense':'income',date:new Date().toLocaleDateString('es-CO'),businessId:null};
+    setMovements(items=>[transfer,...items]);
+    setSavings(items=>[{id:entryId,title:savingsTitle.trim(),amount:value,kind:savingsKind,date:new Date().toLocaleDateString('es-CO'),movementId},...items]);
     setSavingsForm(false); setSavingsTitle(''); setSavingsAmount('');
   };
   const saveMovement = () => {
     const value = Number(amount.replace(/[^0-9]/g,''));
-    if (!title.trim() || !Number.isSafeInteger(value) || value<=0) {
-      Alert.alert('Datos incompletos','Escribe un concepto y un valor entero mayor que cero.');
-      return;
-    }
-    if (editingId) {
+    if (!title.trim() || !Number.isSafeInteger(value) || value<=0) { Alert.alert('Datos incompletos','Escribe un concepto y un valor entero mayor que cero.'); return; }
+    if (category==='Ahorro') {
+      if (editingId || kind!=='expense' || selectedBusinessId!==null) { Alert.alert('Aporte personal','Ahorro debe ser un gasto nuevo de Personal, no un ingreso ni un gasto de negocio.'); return; }
+      if (value>personalBalance) { Alert.alert('Saldo personal insuficiente','El aporte no puede superar el saldo disponible en Personal.'); return; }
+      const movementId=Date.now().toString();
+      setMovements(items=>[{id:movementId,title:title.trim(),category:'Ahorro',amount:value,kind:'expense',date:new Date().toLocaleDateString('es-CO'),businessId:null},...items]);
+      setSavings(items=>[{id:(Date.now()+1).toString(),title:title.trim(),amount:value,kind:'deposit',date:new Date().toLocaleDateString('es-CO'),movementId},...items]);
+    } else if (editingId) {
       setMovements(items=>items.map(m=>m.id===editingId?{...m,title:title.trim(),amount:value,category,kind,businessId:selectedBusinessId}:m));
     } else {
       setMovements(items=>[{id:Date.now().toString(),title:title.trim(),category,amount:value,kind,date:new Date().toLocaleDateString('es-CO'),businessId:selectedBusinessId},...items]);
     }
-    setForm(false); setEditingId(null); setTitle(''); setAmount('');
-    setTab('Movimientos');
+    setForm(false); setEditingId(null); setTitle(''); setAmount(''); setTab('Movimientos');
   };
   const openProductForm = (business:Business, product?:Product) => {
     setProductBusinessId(business.id); setEditingProductId(product?.id||null); setProductName(product?.name||''); setProductStock(product?String(product.stock):''); setProductMinStock(product?String(product.minStock):''); setProductCost(product?String(product.cost):''); setProductSalePrice(product?.salePrice?String(product.salePrice):''); setProductForm(true);
@@ -299,6 +307,7 @@ function AppContent() {
             return added?{...p,stock:p.stock-added}:p;
           }));
         }
+        if (savings.some(entry=>entry.movementId===item.id)) setSavings(items=>items.filter(entry=>entry.movementId!==item.id));
         setMovements(items=>items.filter(m=>m.id!==item.id));
       }}
     ]);
@@ -363,7 +372,7 @@ function AppContent() {
         </View>
       </>}
       {tab==='Explorar' && activeModule==='Ahorros' && <>
-        <Text style={s.intro}>Tu espacio de ahorro tiene un saldo propio. Los aportes y retiros se registran aquí y no cambian el saldo Personal ni el de tus negocios.</Text>
+        <Text style={s.intro}>Ahorros reserva dinero que sale de Personal. Los aportes descuentan el saldo personal y los retiros regresan a Personal. Los negocios permanecen separados.</Text>
         <View style={s.savingsCard}><Text style={s.savingsCardLabel}>SALDO AHORRADO</Text><Text style={s.savingsBalance}>{money(savingsBalance)}</Text><Text style={s.savingsCaption}>Pesos colombianos · Saldo independiente</Text></View>
         <View style={s.businessActions}>
           <TouchableOpacity style={s.savingsDepositButton} onPress={()=>{setSavingsKind('deposit');setSavingsTitle('');setSavingsAmount('');setSavingsForm(true);}}><Text style={s.quickActionText}>＋ Ahorrar</Text></TouchableOpacity>
@@ -438,7 +447,7 @@ function AppContent() {
       </ScrollView>
       <Text style={s.fieldLabel}>Categoría</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
-        {categories.map(c=><TouchableOpacity key={c} onPress={()=>setCategory(c)} style={[s.chip,category===c&&s.chipActive]}><Text style={[s.chipText,category===c&&s.chipTextActive]}>{c}</Text></TouchableOpacity>)}
+        {categories.map(c=><TouchableOpacity key={c} onPress={()=>{setCategory(c);if(c==='Ahorro'){setKind('expense');setSelectedBusinessId(null);}}} style={[s.chip,category===c&&s.chipActive]}><Text style={[s.chipText,category===c&&s.chipTextActive]}>{c}</Text></TouchableOpacity>)}
       </ScrollView>
       <TouchableOpacity style={s.saveButton} onPress={saveMovement}><Text style={s.saveText}>{editingId?'Guardar cambios':'Guardar movimiento'}</Text></TouchableOpacity>
     </View></View>}
@@ -452,7 +461,7 @@ function AppContent() {
       </View>
       <Text style={s.fieldLabel}>Concepto</Text><TextInput value={savingsTitle} onChangeText={setSavingsTitle} placeholder={savingsKind==='deposit'?'Ej. Ahorro mensual':'Ej. Retiro para una meta'} style={s.input}/>
       <Text style={s.fieldLabel}>Valor en pesos colombianos</Text><TextInput value={savingsAmount} onChangeText={setSavingsAmount} keyboardType="number-pad" placeholder="Ej. 100000" style={s.input}/>
-      <Text style={s.muted}>Saldo disponible: {money(savingsBalance)}. Este registro solo modifica Ahorros.</Text>
+      <Text style={s.muted}>{savingsKind==='deposit'?'Saldo Personal disponible: '+money(personalBalance):'Saldo disponible en Ahorros: '+money(savingsBalance)}. {savingsKind==='deposit'?'El aporte se descontará de Personal.':'El retiro se sumará a Personal.'}</Text>
       <TouchableOpacity style={s.savingsSaveButton} onPress={saveSavingsMovement}><Text style={s.saveText}>Guardar {savingsKind==='deposit'?'aporte':'retiro'}</Text></TouchableOpacity>
     </View></View>}
 
