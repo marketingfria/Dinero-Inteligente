@@ -26,7 +26,7 @@
 - [x] Acciones rápidas para registrar ventas y compras desde cada negocio.
 - [x] Resumen de caja diaria por negocio (entradas, salidas y neto del día).
 - [ ] Historial y cierre formal de caja diaria.
-- [x] Inventario básico por negocio: alta, edición y eliminación de productos, existencias, costo unitario y umbral de stock bajo.
+- [x] Inventario básico por negocio: alta, edición y eliminación de productos, existencias en docenas, costo por docena y umbral de stock bajo en docenas.
 - [ ] Cuentas por cobrar y por pagar.
 
 ## Fase 3 — Planificación y análisis
