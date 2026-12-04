@@ -117,3 +117,10 @@ Abrir el repositorio y leer primero este archivo, README.md, docs/PLAN_DE_DESARR
 - Se valida que los aportes no superen el saldo Personal y que los retiros no superen el saldo de Ahorros.
 - Los movimientos de traslado vinculados no se editan de forma aislada. Al eliminar el movimiento se elimina también su registro de ahorro asociado, evitando saldos huérfanos.
 - Los traslados no se pueden asignar a negocios. El saldo total y el widget siguen mostrando Personal + negocios; Ahorros queda reservado fuera del consolidado.
+
+
+## Robustez de compilación Android (2026-12-04)
+- La compilación APK del run 47409646064 falló por una limitación temporal HTTP 429 (Too Many Requests) al descargar `com.google.code.gson:gson:2.9.1` desde Maven Central; no fue un error de TypeScript ni de la lógica de la app.
+- Se actualizó `.github/workflows/android-apk.yml` para usar caché de dependencias Gradle con `gradle/actions/setup-gradle@v4`, limitar workers a 2 y reintentar hasta 5 veces con pausas progresivas de 20, 40, 60 y 80 segundos.
+- Se añadió `docs/CONTINUIDAD.md` a los paths que disparan el workflow Android, para que esta actualización genere una nueva compilación de verificación.
+- Pendiente: comprobar el nuevo run, revisar que `assembleRelease` finalice y confirmar que el artefacto `dinero-inteligente-android` se haya subido antes de informar que el APK está disponible.
