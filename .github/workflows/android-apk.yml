@@ -40,9 +40,27 @@ jobs:
       - name: Generate Android project
         run: npx expo prebuild --platform android --non-interactive
 
+      - name: Cache Gradle dependencies
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Build release APK
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleRelease
+        shell: bash
+        run: |
+          chmod +x gradlew
+          for attempt in 1 2 3 4 5; do
+            echo "Build Android APK: intento $attempt de 5"
+            if ./gradlew assembleRelease --no-daemon --max-workers=2; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 5 ]; then
+              wait_seconds=$((attempt * 20))
+              echo "La compilación falló; reintentando en ${wait_seconds}s para superar límites temporales de Maven/Gradle."
+              sleep "$wait_seconds"
+            fi
+          done
+          echo "No fue posible compilar después de 5 intentos."
+          exit 1
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
