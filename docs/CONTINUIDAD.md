@@ -38,6 +38,7 @@ Este documento conserva las decisiones y el estado del proyecto para continuar e
 - App: App.tsx.
 - Persistencia de movimientos: AsyncStorage, clave di_movements.
 - Persistencia de negocios: AsyncStorage, clave di_businesses.
+- Persistencia de ahorros: AsyncStorage, clave di_savings; el saldo de Ahorros es independiente y no se suma al consolidado Personal + negocios.
 - Plan: docs/PLAN_DE_DESARROLLO.md.
 - README: README.md.
 - Validación automática de TypeScript: workflow .github/workflows/typecheck.yml, ejecutado en GitHub Actions. Última ejecución: correcta (npm run typecheck).
@@ -51,6 +52,7 @@ Este documento conserva las decisiones y el estado del proyecto para continuar e
 - Asignación de ingresos y gastos a Personal/General o a un negocio.
 - Cada ficha de negocio calcula sus ingresos, gastos y saldo propio a partir de sus movimientos asignados; estos no se mezclan con Personal.
 - Inicio muestra el total consolidado y tarjetas separadas para Personal y cada negocio, con ingresos y gastos propios.
+- Apartado Ahorros con tarjeta turquesa propia, saldo independiente, aportes, retiros e historial persistido localmente. Los retiros se validan contra el saldo de Ahorros; no afectan Personal ni negocios. Ahorros no se incluye en el saldo consolidado para no presentarlo como dinero operativo disponible.
 - Acción Venta: abre un formulario específico para seleccionar producto y docenas, y calcular el total. Acción Compra: abre un formulario específico para seleccionar producto y docenas, calcula el costo y aumenta las existencias.
 - Resumen de caja del día por negocio: calcula entradas, salidas y neto usando los movimientos registrados con la fecha local actual.
 - Inventario local por negocio, persistido en AsyncStorage (`di_products`): crear, editar y eliminar productos; registrar existencias en docenas, costo por docena, precio de venta por docena y nivel mínimo en docenas; mostrar alerta visual cuando el stock sea igual o inferior al mínimo.
@@ -99,3 +101,11 @@ Abrir el repositorio y leer primero este archivo, README.md, docs/PLAN_DE_DESARR
 - `App.tsx` solicita actualizar el widget al cambiar ingresos o gastos y ofrece el botón **Anclar saldo en inicio**, que llama a la solicitud nativa de fijación de Android. Si el launcher no admite esa solicitud, muestra instrucciones para añadirlo desde el catálogo de Widgets.
 - El widget presenta el saldo consolidado informativo (Personal + negocios); no combina ni modifica los saldos separados.
 - Pendiente: ejecutar validación TypeScript y compilación APK, instalar el APK y confirmar visualmente la adición, la actualización tras registrar movimientos y la apertura de la app. No afirmar que está probado hasta verificarlo en el dispositivo.
+
+
+## Ahorros independiente (2026-12-04)
+- Se añadió Ahorros como módulo propio dentro de Explorar y como tarjeta turquesa separada en Inicio.
+- La información se guarda en AsyncStorage con la clave `di_savings`, sin reutilizar movimientos personales o de negocios.
+- Se registran aportes y retiros con concepto, fecha y valor en COP sin decimales. Los retiros no pueden superar el saldo ahorrado disponible.
+- El saldo de Ahorros es independiente: no modifica Personal, ningún negocio ni el widget/saldo consolidado (que continúa representando Personal + negocios).
+- Pendiente: validar TypeScript, generar un APK nuevo, instalarlo y probar aportes/retiros en Android. Metas de ahorro y edición/eliminación de registros quedan para una siguiente iteración.
